@@ -7,6 +7,7 @@
 #include "mlir/Analysis/Liveness.h"
 #include "mlir/CAPI/IR.h"
 #include "mlir/CAPI/Pass.h"
+#include "mlir/Conversion/ArithToLLVM/ArithToLLVM.h"
 #include "mlir/Conversion/LLVMCommon/Pattern.h"
 #include "mlir/Conversion/LLVMCommon/TypeConverter.h"
 #include "mlir/Conversion/Passes.h"
@@ -14242,6 +14243,58 @@ static std::string namedKernels(gpu::GPUModuleOp m) {
   return text;
 }
 
+// arith-expand implements minimumf/maximumf with comparisons and selects.
+// That loses the sign rule for opposite zeros. Keep the operation intact so
+// LLVM can select the host instruction, such as f32x4.min or AArch64 fmin.
+// Device copies have already been outlined and use their own lowering.
+struct LowerHostFloatMinMaxPass
+    : public PassWrapper<LowerHostFloatMinMaxPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(LowerHostFloatMinMaxPass)
+
+  StringRef getArgument() const override {
+    return "vx-lower-host-float-min-max";
+  }
+  StringRef getDescription() const override {
+    return "Preserves IEEE minimum and maximum on host f32 and f64 values";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<LLVM::LLVMDialect>();
+  }
+  void runOnOperation() override {
+    SmallVector<Operation *> ops;
+    getOperation().walk<WalkOrder::PreOrder>([&](Operation *op) {
+      if (isa<gpu::GPUModuleOp, gpu::LaunchOp>(op))
+        return WalkResult::skip();
+      if (isa<arith::MinimumFOp, arith::MaximumFOp>(op)) {
+        Type type = op->getResult(0).getType();
+        if (auto vec = dyn_cast<VectorType>(type)) {
+          // ArithToLLVM represents outer dimensions as fixed LLVM arrays.
+          if (vec.getRank() > 1 &&
+              llvm::is_contained(vec.getScalableDims().drop_back(), true))
+            return WalkResult::advance();
+          type = vec.getElementType();
+        }
+        if (type.isF32() || type.isF64())
+          ops.push_back(op);
+      }
+      return WalkResult::advance();
+    });
+    if (ops.empty()) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    // Use ArithToLLVM's conversion for the type, shape and fast-math flags.
+    LLVMTypeConverter converter(&getContext());
+    RewritePatternSet patterns(&getContext());
+    arith::populateArithToLLVMConversionPatterns(converter, patterns);
+    ConversionTarget target(getContext());
+    target.addIllegalOp<arith::MinimumFOp, arith::MaximumFOp>();
+    target.addLegalDialect<LLVM::LLVMDialect>();
+    if (failed(applyPartialConversion(ops, target, std::move(patterns))))
+      signalPassFailure();
+  }
+};
+
 struct ConvertVxToLLVMPass
     : public PassWrapper<ConvertVxToLLVMPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(ConvertVxToLLVMPass)
@@ -17218,6 +17271,9 @@ std::unique_ptr<Pass> createRemoveUnseenDropScopesPass();
 void registerVxPasses() {
   registerSimdTargets();
   mlir::registerPass(createExpandNarrowFloatsPass);
+  mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
+    return std::make_unique<LowerHostFloatMinMaxPass>();
+  });
   mlir::registerPass(createCAbiPass);
   mlir::registerPass(createRemoveUnseenDropScopesPass);
   mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {

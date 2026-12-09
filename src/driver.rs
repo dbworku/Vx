@@ -2565,6 +2565,7 @@ fn get_optimization_pipeline(
     if llvm_lower {
         // LLVM has no fp8 or fp4 type, so their conversions become integer operations first.
         passes.push("vx-expand-narrow-floats".to_string());
+        passes.push("vx-lower-host-float-min-max".to_string());
         passes.push("arith-expand{include-f8e8m0=true}".to_string());
         // `vx-to-llvm` compiles each NVIDIA GPU kernel, which converts to bf16 with one
         // `cvt.rn.bf16.f32`. After it, a conversion to bf16 on the CPU becomes integer operations
