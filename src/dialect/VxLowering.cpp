@@ -11217,6 +11217,34 @@ private:
   SimdTargets &targets;
 };
 
+// Baseline Wasm scalarizes fneg on half and bfloat lanes. Flipping just the
+// sign bit preserves signed zeros and NaN payloads with one v128.xor.
+struct WasmNarrowFloatNeg : OpRewritePattern<arith::NegFOp> {
+  using OpRewritePattern::OpRewritePattern;
+
+  static bool needsLowering(arith::NegFOp op, bool hasFP16) {
+    auto type = dyn_cast<VectorType>(op.getType());
+    if (!type || type.isScalable() || type.getRank() != 1 ||
+        type.getDimSize(0) != 8)
+      return false;
+    Type lane = type.getElementType();
+    return lane.isBF16() || (lane.isF16() && !hasFP16);
+  }
+
+  LogicalResult matchAndRewrite(arith::NegFOp op,
+                                PatternRewriter &rewriter) const override {
+    Location loc = op.getLoc();
+    auto bits = VectorType::get({8}, rewriter.getI16Type());
+    Value input = arith::BitcastOp::create(rewriter, loc, bits, op.getOperand());
+    Value sign = arith::ConstantOp::create(
+        rewriter, loc, bits,
+        DenseElementsAttr::get(bits, APInt::getSignMask(16)));
+    Value neg = arith::XOrIOp::create(rewriter, loc, input, sign);
+    rewriter.replaceOpWithNewOp<arith::BitcastOp>(op, op.getType(), neg);
+    return success();
+  }
+};
+
 // Wasm SIMD orders signed i64 lanes. An unsigned ordering has the same
 // result unless the two sign bits differ. LLVM 22 folds biasing both inputs
 // by the sign bit back to the unsigned comparison and then scalarizes it.
@@ -15013,12 +15041,18 @@ struct ConvertVxToLLVMPass
       const SimdTarget &host =
           simdTargets.try_emplace(module.getOperation(), module).first->second;
       if (host.has("simd128") || host.has("relaxed-simd")) {
-        target.addDynamicallyLegalOp<arith::CmpIOp>([module](arith::CmpIOp op) {
-          return !WasmUnsignedI64x2Order::signedOrder(op) ||
-                 op->getParentOfType<gpu::LaunchOp>() ||
-                 op->getParentOfType<ModuleOp>() != module;
+        auto onHost = [module](Operation *op) {
+          return !op->getParentOfType<gpu::LaunchOp>() &&
+                 op->getParentOfType<ModuleOp>() == module;
+        };
+        target.addDynamicallyLegalOp<arith::CmpIOp>([onHost](arith::CmpIOp op) {
+          return !onHost(op) || !WasmUnsignedI64x2Order::signedOrder(op);
         });
-        patterns.add<WasmUnsignedI64x2Order>(&getContext());
+        target.addDynamicallyLegalOp<arith::NegFOp>(
+            [onHost, hasFP16 = host.has("fp16")](arith::NegFOp op) {
+              return !onHost(op) || !WasmNarrowFloatNeg::needsLowering(op, hasFP16);
+            });
+        patterns.add<WasmUnsignedI64x2Order, WasmNarrowFloatNeg>(&getContext());
       }
     }
 
