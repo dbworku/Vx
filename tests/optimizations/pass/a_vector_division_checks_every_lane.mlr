@@ -1,0 +1,29 @@
+// RUN: vx-opt %s --pass-pipeline="builtin.module(vx-check-integer-division{vectors-only=true})" | FileCheck %s
+
+// A vector division checks all of its lanes, then divides by 1 in place of a bad divisor.
+// An OpenCL kernel continues after a failed check, so the division must still be defined.
+// A scalar division is left for the later pass, which checks only scalars.
+
+module {
+  // CHECK-LABEL: func.func @vector_quotient(
+  // CHECK: %[[NONZERO:.*]] = arith.cmpi ne, %[[B:.*]], %{{.*}} : vector<4xi32>
+  // CHECK: %[[ALL_NONZERO:.*]] = vector.reduction <and>, %[[NONZERO]]
+  // CHECK: cf.assert %[[ALL_NONZERO]], "attempt to divide by zero"
+  // CHECK: %[[SAFE:.*]] = arith.select %[[ALL_NONZERO]], %[[B]], %{{.*}} : vector<4xi32>
+  // CHECK: %[[NO_OVERFLOW:.*]] = vector.reduction <and>
+  // CHECK: cf.assert %[[NO_OVERFLOW]], "attempt to divide with overflow"
+  // CHECK: %[[SAFER:.*]] = arith.select %[[NO_OVERFLOW]], %[[SAFE]], %{{.*}} : vector<4xi32>
+  // CHECK: arith.divsi %{{.*}}, %[[SAFER]] : vector<4xi32>
+  func.func @vector_quotient(%a: vector<4xi32>, %b: vector<4xi32>) -> vector<4xi32> {
+    %q = arith.divsi %a, %b : vector<4xi32>
+    return %q : vector<4xi32>
+  }
+
+  // CHECK-LABEL: func.func @scalar_quotient(
+  // CHECK-NOT: cf.assert
+  // CHECK: arith.divui
+  func.func @scalar_quotient(%a: i32, %b: i32) -> i32 {
+    %q = arith.divui %a, %b : i32
+    return %q : i32
+  }
+}

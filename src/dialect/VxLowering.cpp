@@ -76,6 +76,7 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/IntrinsicsSPIRV.h"
 #include "llvm/IR/LegacyPassManager.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/PatternMatch.h"
@@ -12805,6 +12806,17 @@ static void legalizeOneBitArithmetic(llvm::Module &module) {
       } else if (auto *call = dyn_cast<llvm::IntrinsicInst>(&inst)) {
         // As a signed number, `true` is -1, so it is the smaller one.
         switch (call->getIntrinsicID()) {
+        case llvm::Intrinsic::vector_reduce_and:
+        case llvm::Intrinsic::vector_reduce_or: {
+          // SPIR-V has OpAll and OpAny. LLVM's generic reduction tries to
+          // bitcast the vector of booleans to a packed integer instead.
+          llvm::Value *mask = call->getArgOperand(0);
+          auto id = call->getIntrinsicID() == llvm::Intrinsic::vector_reduce_and
+                        ? llvm::Intrinsic::spv_all
+                        : llvm::Intrinsic::spv_any;
+          logic = b.CreateIntrinsic(id, {mask->getType()}, {mask});
+          break;
+        }
         case llvm::Intrinsic::umax:
         case llvm::Intrinsic::smin:
           logic = b.CreateOr(call->getArgOperand(0), call->getArgOperand(1));
@@ -15561,6 +15573,15 @@ struct CheckIntegerDivisionPass
     : public PassWrapper<CheckIntegerDivisionPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(CheckIntegerDivisionPass)
 
+  CheckIntegerDivisionPass() = default;
+  CheckIntegerDivisionPass(const CheckIntegerDivisionPass &other)
+      : PassWrapper(other) {}
+
+  Option<bool> vectorsOnly{
+      *this, "vectors-only",
+      llvm::cl::desc("Check each lane of vector divisions"),
+      llvm::cl::init(false)};
+
   llvm::StringRef getArgument() const override {
     return "vx-check-integer-division";
   }
@@ -15570,23 +15591,35 @@ struct CheckIntegerDivisionPass
   }
 
   void getDependentDialects(DialectRegistry &registry) const override {
-    registry.insert<cf::ControlFlowDialect, arith::ArithDialect>();
+    registry.insert<cf::ControlFlowDialect, arith::ArithDialect,
+                    vector::VectorDialect>();
   }
 
   void runOnOperation() override {
     SmallVector<Operation *> ops;
     getOperation().walk([&](Operation *op) {
-      if (isa<arith::DivSIOp, arith::RemSIOp, arith::DivUIOp, arith::RemUIOp,
-              arith::CeilDivSIOp, arith::CeilDivUIOp, arith::FloorDivSIOp>(
-              op) &&
-          isa<IntegerType>(op->getResult(0).getType()) &&
-          op->getParentOfType<gpu::GPUModuleOp>() == nullptr &&
-          op->getParentOp()->getDialect()->getNamespace() != "linalg")
-        ops.push_back(op);
+      if (!isa<arith::DivSIOp, arith::RemSIOp, arith::DivUIOp, arith::RemUIOp,
+               arith::CeilDivSIOp, arith::CeilDivUIOp, arith::FloorDivSIOp>(
+              op) ||
+          op->getParentOfType<gpu::GPUModuleOp>() ||
+          op->getParentOp()->getDialect()->getNamespace() == "linalg")
+        return;
+      Type type = op->getResult(0).getType();
+      if (vectorsOnly) {
+        auto vector = dyn_cast<VectorType>(type);
+        if (!vector || vector.getRank() != 1 ||
+            !isa<IntegerType>(vector.getElementType()) ||
+            !isa<arith::DivSIOp, arith::DivUIOp>(op))
+          return;
+      } else if (!isa<IntegerType>(type)) {
+        return;
+      }
+      ops.push_back(op);
     });
     for (Operation *op : ops) {
       Value lhs = op->getOperand(0), rhs = op->getOperand(1);
-      auto ty = cast<IntegerType>(rhs.getType());
+      auto vec = dyn_cast<VectorType>(rhs.getType());
+      auto ty = cast<IntegerType>(vec ? vec.getElementType() : rhs.getType());
       bool isSigned = isa<arith::DivSIOp, arith::RemSIOp, arith::CeilDivSIOp,
                           arith::FloorDivSIOp>(op);
       bool isRem = isa<arith::RemSIOp, arith::RemUIOp>(op);
@@ -15594,33 +15627,49 @@ struct CheckIntegerDivisionPass
       bool constant = matchPattern(rhs, m_ConstantInt(&divisor));
       OpBuilder b(op);
       Location loc = op->getLoc();
+      auto constantLikeOperand = [&](const APInt &value) -> Value {
+        if (vec)
+          return b.create<arith::ConstantOp>(
+              loc, DenseElementsAttr::get(vec, value));
+        return b.create<arith::ConstantOp>(loc, b.getIntegerAttr(ty, value));
+      };
+      auto check = [&](Value ok, StringRef message) {
+        if (vec)
+          ok = b.create<vector::ReductionOp>(loc, vector::CombiningKind::AND,
+                                             ok);
+        b.create<cf::AssertOp>(loc, ok, message);
+        if (vec) {
+          // An OpenCL kernel records an assertion failure and continues.
+          // Divide by 1 there, so the division stays defined. On the host
+          // the failed assert stops the program first.
+          Value one = constantLikeOperand(APInt(ty.getWidth(), 1));
+          op->setOperand(
+              1, b.create<arith::SelectOp>(loc, ok, op->getOperand(1), one));
+        }
+      };
       if (!constant || divisor.isZero()) {
-        Value zero = b.create<arith::ConstantIntOp>(loc, ty, 0);
+        Value zero = constantLikeOperand(APInt::getZero(ty.getWidth()));
         Value ok =
             b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ne, rhs, zero);
-        b.create<cf::AssertOp>(
-            loc, ok,
-            isRem ? "attempt to calculate the remainder with a divisor of zero"
+        check(ok,
+              isRem
+                  ? "attempt to calculate the remainder with a divisor of zero"
                   : "attempt to divide by zero");
       }
       if (isSigned && ty.getWidth() > 1 && (!constant || divisor.isAllOnes())) {
-        Value min = b.create<arith::ConstantOp>(
-            loc, b.getIntegerAttr(ty, APInt::getSignedMinValue(ty.getWidth())));
-        // A -1 from ConstantIntOp has only 64 one bits. An i128 needs 128, or
-        // MIN / -1 misses the check.
-        Value minusOne = b.create<arith::ConstantOp>(
-            loc, b.getIntegerAttr(ty, APInt::getAllOnes(ty.getWidth())));
+        Value min =
+            constantLikeOperand(APInt::getSignedMinValue(ty.getWidth()));
+        Value minusOne = constantLikeOperand(APInt::getAllOnes(ty.getWidth()));
         Value isMin =
             b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq, lhs, min);
         Value isMinusOne = b.create<arith::CmpIOp>(
             loc, arith::CmpIPredicate::eq, rhs, minusOne);
         Value both = b.create<arith::AndIOp>(loc, isMin, isMinusOne);
-        Value one = b.create<arith::ConstantIntOp>(loc, b.getI1Type(), 1);
+        Value one =
+            b.create<arith::ConstantOp>(loc, b.getOneAttr(both.getType()));
         Value ok = b.create<arith::XOrIOp>(loc, both, one);
-        b.create<cf::AssertOp>(
-            loc, ok,
-            isRem ? "attempt to calculate the remainder with overflow"
-                  : "attempt to divide with overflow");
+        check(ok, isRem ? "attempt to calculate the remainder with overflow"
+                        : "attempt to divide with overflow");
       }
     }
   }

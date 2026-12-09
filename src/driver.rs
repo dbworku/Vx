@@ -2545,6 +2545,9 @@ fn get_optimization_pipeline(
         // Before `convert-vx-to-standard`, so pattern folding does not truncate a wide
         // `index_cast` into a constant before the pass checks it.
         passes.push("vx-check-tensor-allocs".to_string());
+        // A vector division can stop the program even when its result is unused.
+        // Check every lane before the greedy rewrites in convert-vx-to-standard.
+        passes.push("vx-check-integer-division{vectors-only=true}".to_string());
         passes.push("convert-vx-to-standard".to_string());
         // After the heap ops become calls of `malloc` and `free`, and before inlining, while each
         // `drop` is still a call between `vx_cancel_off` and `vx_cancel_on`. See the pass.

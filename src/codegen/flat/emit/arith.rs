@@ -137,6 +137,9 @@ impl FnEmit<'_> {
                 (Opcode::Add, false) => "arith.addi",
                 (Opcode::Sub, false) => "arith.subi",
                 (Opcode::Mul, false) => "arith.muli",
+                // The sign comes from the lane type. `vx-check-integer-division` checks each lane.
+                (Opcode::Div, false) if vecty.elem().is_signed_int() => "arith.divsi",
+                (Opcode::Div, false) => "arith.divui",
                 // The checker allows these on lanes of integers or bools only.
                 (Opcode::BitAnd, false) => "arith.andi",
                 (Opcode::BitOr, false) => "arith.ori",
