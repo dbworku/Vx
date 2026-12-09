@@ -1,0 +1,24 @@
+// RUN: vx-opt %s --split-input-file --verify-diagnostics
+
+// The dynamic indices address a single fixed table of exactly sixteen bytes.
+func.func @matrix(%t: vector<2x8xi8>, %i: vector<2x8xi8>) -> vector<2x8xi8> {
+  // expected-error @+1 {{'vx.lookup_or_zero' op operand #0 must be}}
+  %r = vx.lookup_or_zero %t, %i : vector<2x8xi8>
+  return %r : vector<2x8xi8>
+}
+
+// -----
+
+func.func @scalable(%t: vector<[16]xi8>, %i: vector<[16]xi8>) -> vector<[16]xi8> {
+  // expected-error @+1 {{'vx.lookup_or_zero' op operand #0 must be}}
+  %r = vx.lookup_or_zero %t, %i {low_nibble} : vector<[16]xi8>
+  return %r : vector<[16]xi8>
+}
+
+// -----
+
+func.func @scalar(%t: i8, %i: i8) -> i8 {
+  // expected-error @+1 {{'vx.lookup_or_zero' op operand #0 must be}}
+  %r = "vx.lookup_or_zero"(%t, %i) : (i8, i8) -> i8
+  return %r : i8
+}
