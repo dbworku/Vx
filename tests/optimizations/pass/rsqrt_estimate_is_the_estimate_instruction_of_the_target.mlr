@@ -134,3 +134,19 @@ module attributes {llvm.target_triple = "riscv64-unknown-linux-gnu"} {
   }
 }
 
+
+// -----
+
+// A scalable SVE vector has four or more lanes. The four-lane NEON intrinsic
+// cannot take it even when both SVE and NEON are available.
+module attributes {llvm.target_triple = "aarch64-unknown-linux-gnu", vx.cpu_features = ["+sve"]} {
+// CHECK-LABEL: func.func @aarch64_scalable_f32
+// CHECK-SAME: (%[[X:.*]]: vector<[4]xf32>)
+// CHECK: %[[ROOT:.*]] = llvm.intr.sqrt(%[[X]])
+// CHECK-NEXT: %[[R:.*]] = llvm.fdiv {{.*}}, %[[ROOT]]
+// CHECK-NEXT: return %[[R]]
+  func.func @aarch64_scalable_f32(%x: vector<[4]xf32>) -> vector<[4]xf32> {
+    %r = vx.rsqrt_estimate %x : vector<[4]xf32>
+    return %r : vector<[4]xf32>
+  }
+}
