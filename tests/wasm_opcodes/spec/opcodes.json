@@ -1,0 +1,2735 @@
+[
+  {
+    "opcode": "v128.load",
+    "subopcode": 0,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 16
+  },
+  {
+    "opcode": "v128.load8x8_s",
+    "subopcode": 1,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load8x8_u",
+    "subopcode": 2,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load16x4_s",
+    "subopcode": 3,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load16x4_u",
+    "subopcode": 4,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load32x2_s",
+    "subopcode": 5,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load32x2_u",
+    "subopcode": 6,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load8_splat",
+    "subopcode": 7,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 1
+  },
+  {
+    "opcode": "v128.load16_splat",
+    "subopcode": 8,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 2
+  },
+  {
+    "opcode": "v128.load32_splat",
+    "subopcode": 9,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 4
+  },
+  {
+    "opcode": "v128.load64_splat",
+    "subopcode": 10,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.store",
+    "subopcode": 11,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": null,
+    "access_bytes": 16
+  },
+  {
+    "opcode": "v128.const",
+    "subopcode": 12,
+    "feature": "simd128",
+    "params": [],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.shuffle",
+    "subopcode": 13,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.swizzle",
+    "subopcode": 14,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.splat",
+    "subopcode": 15,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.splat",
+    "subopcode": 16,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.splat",
+    "subopcode": 17,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.splat",
+    "subopcode": 18,
+    "feature": "simd128",
+    "params": [
+      "i64"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.splat",
+    "subopcode": 19,
+    "feature": "simd128",
+    "params": [
+      "f32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.splat",
+    "subopcode": 20,
+    "feature": "simd128",
+    "params": [
+      "f64"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.extract_lane_s",
+    "subopcode": 21,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.extract_lane_u",
+    "subopcode": 22,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.replace_lane",
+    "subopcode": 23,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extract_lane_s",
+    "subopcode": 24,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extract_lane_u",
+    "subopcode": 25,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.replace_lane",
+    "subopcode": 26,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extract_lane",
+    "subopcode": 27,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.replace_lane",
+    "subopcode": 28,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extract_lane",
+    "subopcode": 29,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i64",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.replace_lane",
+    "subopcode": 30,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i64"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.extract_lane",
+    "subopcode": 31,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "f32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.replace_lane",
+    "subopcode": 32,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "f32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.extract_lane",
+    "subopcode": 33,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "f64",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.replace_lane",
+    "subopcode": 34,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "f64"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.eq",
+    "subopcode": 35,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.ne",
+    "subopcode": 36,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.lt_s",
+    "subopcode": 37,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.lt_u",
+    "subopcode": 38,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.gt_s",
+    "subopcode": 39,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.gt_u",
+    "subopcode": 40,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.le_s",
+    "subopcode": 41,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.le_u",
+    "subopcode": 42,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.ge_s",
+    "subopcode": 43,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.ge_u",
+    "subopcode": 44,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.eq",
+    "subopcode": 45,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.ne",
+    "subopcode": 46,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.lt_s",
+    "subopcode": 47,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.lt_u",
+    "subopcode": 48,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.gt_s",
+    "subopcode": 49,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.gt_u",
+    "subopcode": 50,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.le_s",
+    "subopcode": 51,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.le_u",
+    "subopcode": 52,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.ge_s",
+    "subopcode": 53,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.ge_u",
+    "subopcode": 54,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.eq",
+    "subopcode": 55,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.ne",
+    "subopcode": 56,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.lt_s",
+    "subopcode": 57,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.lt_u",
+    "subopcode": 58,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.gt_s",
+    "subopcode": 59,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.gt_u",
+    "subopcode": 60,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.le_s",
+    "subopcode": 61,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.le_u",
+    "subopcode": 62,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.ge_s",
+    "subopcode": 63,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.ge_u",
+    "subopcode": 64,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.eq",
+    "subopcode": 65,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.ne",
+    "subopcode": 66,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.lt",
+    "subopcode": 67,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.gt",
+    "subopcode": 68,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.le",
+    "subopcode": 69,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.ge",
+    "subopcode": 70,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.eq",
+    "subopcode": 71,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.ne",
+    "subopcode": 72,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.lt",
+    "subopcode": 73,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.gt",
+    "subopcode": 74,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.le",
+    "subopcode": 75,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.ge",
+    "subopcode": 76,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.not",
+    "subopcode": 77,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.and",
+    "subopcode": 78,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.andnot",
+    "subopcode": 79,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.or",
+    "subopcode": 80,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.xor",
+    "subopcode": 81,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.bitselect",
+    "subopcode": 82,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.any_true",
+    "subopcode": 83,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "v128.load8_lane",
+    "subopcode": 84,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 1
+  },
+  {
+    "opcode": "v128.load16_lane",
+    "subopcode": 85,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 2
+  },
+  {
+    "opcode": "v128.load32_lane",
+    "subopcode": 86,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 4
+  },
+  {
+    "opcode": "v128.load64_lane",
+    "subopcode": 87,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.store8_lane",
+    "subopcode": 88,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": null,
+    "access_bytes": 1
+  },
+  {
+    "opcode": "v128.store16_lane",
+    "subopcode": 89,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": null,
+    "access_bytes": 2
+  },
+  {
+    "opcode": "v128.store32_lane",
+    "subopcode": 90,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": null,
+    "access_bytes": 4
+  },
+  {
+    "opcode": "v128.store64_lane",
+    "subopcode": 91,
+    "feature": "simd128",
+    "params": [
+      "i32",
+      "v128"
+    ],
+    "result": null,
+    "access_bytes": 8
+  },
+  {
+    "opcode": "v128.load32_zero",
+    "subopcode": 92,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 4
+  },
+  {
+    "opcode": "v128.load64_zero",
+    "subopcode": 93,
+    "feature": "simd128",
+    "params": [
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 8
+  },
+  {
+    "opcode": "f32x4.demote_f64x2_zero",
+    "subopcode": 94,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.promote_low_f32x4",
+    "subopcode": 95,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.abs",
+    "subopcode": 96,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.neg",
+    "subopcode": 97,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.popcnt",
+    "subopcode": 98,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.all_true",
+    "subopcode": 99,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.bitmask",
+    "subopcode": 100,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.narrow_i16x8_s",
+    "subopcode": 101,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.narrow_i16x8_u",
+    "subopcode": 102,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.shl",
+    "subopcode": 107,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.shr_s",
+    "subopcode": 108,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.shr_u",
+    "subopcode": 109,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.add",
+    "subopcode": 110,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.add_sat_s",
+    "subopcode": 111,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.add_sat_u",
+    "subopcode": 112,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.sub",
+    "subopcode": 113,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.sub_sat_s",
+    "subopcode": 114,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.sub_sat_u",
+    "subopcode": 115,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.min_s",
+    "subopcode": 118,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.min_u",
+    "subopcode": 119,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.max_s",
+    "subopcode": 120,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.max_u",
+    "subopcode": 121,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.avgr_u",
+    "subopcode": 123,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extadd_pairwise_i8x16_s",
+    "subopcode": 124,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extadd_pairwise_i8x16_u",
+    "subopcode": 125,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extadd_pairwise_i16x8_s",
+    "subopcode": 126,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extadd_pairwise_i16x8_u",
+    "subopcode": 127,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.abs",
+    "subopcode": 128,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.neg",
+    "subopcode": 129,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.q15mulr_sat_s",
+    "subopcode": 130,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.all_true",
+    "subopcode": 131,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.bitmask",
+    "subopcode": 132,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.narrow_i32x4_s",
+    "subopcode": 133,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.narrow_i32x4_u",
+    "subopcode": 134,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extend_low_i8x16_s",
+    "subopcode": 135,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extend_high_i8x16_s",
+    "subopcode": 136,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extend_low_i8x16_u",
+    "subopcode": 137,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extend_high_i8x16_u",
+    "subopcode": 138,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.shl",
+    "subopcode": 139,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.shr_s",
+    "subopcode": 140,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.shr_u",
+    "subopcode": 141,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.add",
+    "subopcode": 142,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.add_sat_s",
+    "subopcode": 143,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.add_sat_u",
+    "subopcode": 144,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.sub",
+    "subopcode": 145,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.sub_sat_s",
+    "subopcode": 146,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.sub_sat_u",
+    "subopcode": 147,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.mul",
+    "subopcode": 149,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.min_s",
+    "subopcode": 150,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.min_u",
+    "subopcode": 151,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.max_s",
+    "subopcode": 152,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.max_u",
+    "subopcode": 153,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.avgr_u",
+    "subopcode": 155,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extmul_low_i8x16_s",
+    "subopcode": 156,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extmul_high_i8x16_s",
+    "subopcode": 157,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extmul_low_i8x16_u",
+    "subopcode": 158,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.extmul_high_i8x16_u",
+    "subopcode": 159,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.abs",
+    "subopcode": 160,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.neg",
+    "subopcode": 161,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.all_true",
+    "subopcode": 163,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.bitmask",
+    "subopcode": 164,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extend_low_i16x8_s",
+    "subopcode": 167,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extend_high_i16x8_s",
+    "subopcode": 168,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extend_low_i16x8_u",
+    "subopcode": 169,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extend_high_i16x8_u",
+    "subopcode": 170,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.shl",
+    "subopcode": 171,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.shr_s",
+    "subopcode": 172,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.shr_u",
+    "subopcode": 173,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.add",
+    "subopcode": 174,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.sub",
+    "subopcode": 177,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.mul",
+    "subopcode": 181,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.min_s",
+    "subopcode": 182,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.min_u",
+    "subopcode": 183,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.max_s",
+    "subopcode": 184,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.max_u",
+    "subopcode": 185,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.dot_i16x8_s",
+    "subopcode": 186,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extmul_low_i16x8_s",
+    "subopcode": 188,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extmul_high_i16x8_s",
+    "subopcode": 189,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extmul_low_i16x8_u",
+    "subopcode": 190,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.extmul_high_i16x8_u",
+    "subopcode": 191,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.abs",
+    "subopcode": 192,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.neg",
+    "subopcode": 193,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.all_true",
+    "subopcode": 195,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.bitmask",
+    "subopcode": 196,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "i32",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extend_low_i32x4_s",
+    "subopcode": 199,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extend_high_i32x4_s",
+    "subopcode": 200,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extend_low_i32x4_u",
+    "subopcode": 201,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extend_high_i32x4_u",
+    "subopcode": 202,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.shl",
+    "subopcode": 203,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.shr_s",
+    "subopcode": 204,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.shr_u",
+    "subopcode": 205,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "i32"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.add",
+    "subopcode": 206,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.sub",
+    "subopcode": 209,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.mul",
+    "subopcode": 213,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.eq",
+    "subopcode": 214,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.ne",
+    "subopcode": 215,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.lt_s",
+    "subopcode": 216,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.gt_s",
+    "subopcode": 217,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.le_s",
+    "subopcode": 218,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.ge_s",
+    "subopcode": 219,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extmul_low_i32x4_s",
+    "subopcode": 220,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extmul_high_i32x4_s",
+    "subopcode": 221,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extmul_low_i32x4_u",
+    "subopcode": 222,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.extmul_high_i32x4_u",
+    "subopcode": 223,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.ceil",
+    "subopcode": 103,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.floor",
+    "subopcode": 104,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.trunc",
+    "subopcode": 105,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.nearest",
+    "subopcode": 106,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.ceil",
+    "subopcode": 116,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.floor",
+    "subopcode": 117,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.trunc",
+    "subopcode": 122,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.nearest",
+    "subopcode": 148,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.abs",
+    "subopcode": 224,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.neg",
+    "subopcode": 225,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.sqrt",
+    "subopcode": 227,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.add",
+    "subopcode": 228,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.sub",
+    "subopcode": 229,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.mul",
+    "subopcode": 230,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.div",
+    "subopcode": 231,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.min",
+    "subopcode": 232,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.max",
+    "subopcode": 233,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.pmin",
+    "subopcode": 234,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.pmax",
+    "subopcode": 235,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.abs",
+    "subopcode": 236,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.neg",
+    "subopcode": 237,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.sqrt",
+    "subopcode": 239,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.add",
+    "subopcode": 240,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.sub",
+    "subopcode": 241,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.mul",
+    "subopcode": 242,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.div",
+    "subopcode": 243,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.min",
+    "subopcode": 244,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.max",
+    "subopcode": 245,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.pmin",
+    "subopcode": 246,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.pmax",
+    "subopcode": 247,
+    "feature": "simd128",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.trunc_sat_f32x4_s",
+    "subopcode": 248,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.trunc_sat_f32x4_u",
+    "subopcode": 249,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.convert_i32x4_s",
+    "subopcode": 250,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.convert_i32x4_u",
+    "subopcode": 251,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.trunc_sat_f64x2_s_zero",
+    "subopcode": 252,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.trunc_sat_f64x2_u_zero",
+    "subopcode": 253,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.convert_low_i32x4_s",
+    "subopcode": 254,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.convert_low_i32x4_u",
+    "subopcode": 255,
+    "feature": "simd128",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.relaxed_swizzle",
+    "subopcode": 256,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_trunc_f32x4_s",
+    "subopcode": 257,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_trunc_f32x4_u",
+    "subopcode": 258,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_trunc_f64x2_s_zero",
+    "subopcode": 259,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_trunc_f64x2_u_zero",
+    "subopcode": 260,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.relaxed_madd",
+    "subopcode": 261,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.relaxed_nmadd",
+    "subopcode": 262,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.relaxed_madd",
+    "subopcode": 263,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.relaxed_nmadd",
+    "subopcode": 264,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i8x16.relaxed_laneselect",
+    "subopcode": 265,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.relaxed_laneselect",
+    "subopcode": 266,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_laneselect",
+    "subopcode": 267,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i64x2.relaxed_laneselect",
+    "subopcode": 268,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.relaxed_min",
+    "subopcode": 269,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f32x4.relaxed_max",
+    "subopcode": 270,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.relaxed_min",
+    "subopcode": 271,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "f64x2.relaxed_max",
+    "subopcode": 272,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.relaxed_q15mulr_s",
+    "subopcode": 273,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i16x8.relaxed_dot_i8x16_i7x16_s",
+    "subopcode": 274,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  },
+  {
+    "opcode": "i32x4.relaxed_dot_i8x16_i7x16_add_s",
+    "subopcode": 275,
+    "feature": "relaxed-simd",
+    "params": [
+      "v128",
+      "v128",
+      "v128"
+    ],
+    "result": "v128",
+    "access_bytes": 0
+  }
+]

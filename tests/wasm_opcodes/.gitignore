@@ -1,0 +1,13 @@
+__pycache__/
+out/
+lane-variants/output/
+vx-public/results/
+vx-public/spec.json
+vx-public/public.vx
+spec/build/
+spec/standard
+spec/testsuite
+spec/direct-functions.json
+spec/*-results.json
+vx-public/relaxed-host.vx
+vx-public/slices.vx

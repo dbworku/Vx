@@ -1,0 +1,5 @@
+abort
+vx_print_to_stderr
+vx_print_str
+vx_print_i32
+vx_println

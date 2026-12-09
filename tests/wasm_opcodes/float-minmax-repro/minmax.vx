@@ -1,0 +1,33 @@
+import core::simd;
+
+pub extern fn f32_min(ap : *const <4 x f32>, bp : *const <4 x f32>, dest : *mut <4 x f32>) -> void {
+  unsafe {
+    let a = *ap;
+    let b = *bp;
+    *dest = a.min(b);
+  }
+}
+
+pub extern fn f32_max(ap : *const <4 x f32>, bp : *const <4 x f32>, dest : *mut <4 x f32>) -> void {
+  unsafe {
+    let a = *ap;
+    let b = *bp;
+    *dest = a.max(b);
+  }
+}
+
+pub extern fn f64_min(ap : *const <2 x f64>, bp : *const <2 x f64>, dest : *mut <2 x f64>) -> void {
+  unsafe {
+    let a = *ap;
+    let b = *bp;
+    *dest = a.min(b);
+  }
+}
+
+pub extern fn f64_max(ap : *const <2 x f64>, bp : *const <2 x f64>, dest : *mut <2 x f64>) -> void {
+  unsafe {
+    let a = *ap;
+    let b = *bp;
+    *dest = a.max(b);
+  }
+}
