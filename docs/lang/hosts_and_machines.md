@@ -237,6 +237,17 @@ from; everything else is a machine it dispatches to. Clang reached the same shap
 direction -- `-triple` plus `-aux-triple`/`--offload-arch` -- because one flag cannot describe two
 machines.
 
+### CPU features
+
+Use LLVM's feature names in a host's `features:` list. For example, a Wasm host
+can declare `features: [simd128, relaxed-simd]`. The standard Wasm SIMD host
+enables only `simd128`. Add `relaxed-simd` when the runtime supports the relaxed
+SIMD extension.
+
+A bare name or a leading `+` enables a feature. A leading `-` disables it.
+LLVM applies the flags in list order. Keep punctuation in LLVM names, such as
+`bulk-memory` on Wasm and `sse4.1` on x86.
+
 ### What the flag did, and why it went
 
 `--target` tagged the *whole module* with one triple, whichever machine that triple named:

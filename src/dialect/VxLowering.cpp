@@ -11065,6 +11065,30 @@ static void registerSimdTargets() {
   (void)registered;
 }
 
+/// LLVM ignores unknown target flags. A misspelled Wasm feature must instead
+/// stop compilation. Read the names from the same LLVM table that llc uses.
+static LogicalResult checkWasmFeatures(Location loc,
+                                       ArrayRef<std::string> flags,
+                                       const llvm::MCSubtargetInfo &info) {
+  auto known = [&](StringRef name) {
+    return llvm::any_of(info.getAllProcessorFeatures(),
+                        [&](const auto &f) { return name == f.Key; });
+  };
+  for (const std::string &flag : flags) {
+    StringRef name = StringRef(flag).drop_front(); // flags include '+' or '-'
+    if (!known(name)) {
+      auto diag = emitError(loc)
+                  << "unknown Wasm target feature '" << name << "'";
+      std::string spelling = name.str();
+      std::replace(spelling.begin(), spelling.end(), '_', '-');
+      if (known(spelling))
+        diag << ". Use '" << spelling << "'";
+      return failure();
+    }
+  }
+  return success();
+}
+
 /// llc resolves the CPU defaults and ordered feature overrides with the same
 /// MC tables. Only an undeclared host inherits the build machine's features.
 struct SimdTarget {
@@ -11092,8 +11116,23 @@ struct SimdTarget {
               features.push_back(flag.starts_with("+") || flag.starts_with("-")
                                      ? flag.str() : ("+" + flag).str());
           }
-      info.reset(target->createMCSubtargetInfo(
-          triple, cpu ? cpu.getValue() : StringRef(), llvm::join(features, ",")));
+      StringRef processor = cpu ? cpu.getValue() : StringRef();
+      std::string featureString = llvm::join(features, ",");
+      if (triple.getArch() == llvm::Triple::wasm32 && !features.empty()) {
+        info.reset(target->createMCSubtargetInfo(triple, processor, ""));
+        if (failed(checkWasmFeatures(module.getLoc(), features, *info))) {
+          info.reset();
+          return;
+        }
+        info->setDefaultFeatures(info->getCPU(), info->getTuneCPU(),
+                                 featureString);
+      } else {
+        info.reset(
+            target->createMCSubtargetInfo(triple, processor, featureString));
+      }
+    } else if (triple.getArch() == llvm::Triple::wasm32 && flags &&
+               !flags.empty()) {
+      emitError(module.getLoc()) << error;
     }
   }
 
@@ -11106,7 +11145,7 @@ struct SimdTarget {
   }
 };
 
-// Resolve each module's subtarget once per pass, on its first SIMD operation.
+// Resolve each module's subtarget once per pass.
 using SimdTargets = llvm::DenseMap<Operation *, SimdTarget>;
 template <class Op> struct SimdLowering : OpRewritePattern<Op> {
   SimdLowering(MLIRContext *ctx, SimdTargets &targets)
@@ -11156,7 +11195,10 @@ struct LookupOrZeroOpLowering : public SimdLowering<vx::LookupOrZeroOp> {
     Value index = op.getIdx();
     bool wrap = op.getLowNibble();
     StringRef intrinsic;
-    if (arch == llvm::Triple::wasm32 && target.has("simd128"))
+    // LLVM represents the two Wasm SIMD levels with independent feature bits.
+    // Both levels support the strict swizzle that the Vx lookup requires.
+    if (arch == llvm::Triple::wasm32 &&
+        (target.has("simd128") || target.has("relaxed-simd")))
       intrinsic = "llvm.wasm.swizzle";
     else if (!wrap && arch == llvm::Triple::aarch64 && target.has("neon"))
       intrinsic = "llvm.aarch64.neon.tbl1";
@@ -14178,6 +14220,16 @@ struct ConvertVxToLLVMPass
     // `--emit-ptx` and `--emit-msl` set this attribute. The driver then writes
     // the image and the description of its kernels, and makes no program.
     ModuleOp module = getOperation();
+    SimdTargets simdTargets;
+    // Check an explicit Wasm feature list even if this program has no SIMD ops.
+    auto flags = module->getAttrOfType<ArrayAttr>("vx.cpu_features");
+    auto triple = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getTargetTripleAttrName());
+    if (flags && !flags.empty() && triple &&
+        llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32 &&
+        !simdTargets.try_emplace(module.getOperation(), module)
+             .first->second.info)
+      return signalPassFailure();
     bool exporting = module->hasAttr("vx.export_kernels");
     assert((!exporting || deviceModules.size() <= 1) &&
            "the GPU kernels of a module are in one gpu.module");
@@ -14707,7 +14759,6 @@ struct ConvertVxToLLVMPass
     patterns.add<ReturnOpLowering>(&getContext());
     patterns.add<BarrierOpLowering>(&getContext());
     patterns.add<SubgroupScheduleBarrierOpLowering>(&getContext());
-    SimdTargets simdTargets;
     patterns.add<LookupOrZeroOpLowering, RsqrtEstimateOpLowering>(
         &getContext(), simdTargets);
     patterns.add<LaneOpLowering>(&getContext());

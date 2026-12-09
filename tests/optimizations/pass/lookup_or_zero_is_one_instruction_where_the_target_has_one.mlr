@@ -49,3 +49,17 @@ module attributes {llvm.target_triple = "riscv64-unknown-linux-gnu"} {
     return %r : vector<16xi8>
   }
 }
+
+// -----
+
+// The relaxed SIMD extension also supports ordinary SIMD instructions.
+// A Vx lookup must keep its high-bit zeroing rule on this host.
+// CHECK-LABEL: func.func @lookup_on_wasm_with_relaxed_simd
+// CHECK: llvm.and
+// CHECK-NEXT: {{.*}}llvm.call_intrinsic "llvm.wasm.swizzle"
+module attributes {llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["+relaxed-simd"]} {
+  func.func @lookup_on_wasm_with_relaxed_simd(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %table, %indices : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+}

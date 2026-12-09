@@ -94,6 +94,31 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// LLVM CPU and feature names have parts such as `sifive-u74`, `relaxed-simd`
+    /// and `sse4.1`. A part can also be a Vx keyword, as in `no-default-unroll`.
+    fn parse_target_name(&mut self, field: &str) -> ParseResult<'a, String> {
+        let mut name = String::new();
+        loop {
+            let token = self.advance();
+            match &token.kind {
+                TokenType::Identifier(part) | TokenType::Number(part) => name.push_str(part),
+                kind if kind.is_keyword() => name.push_str(&kind.to_string()),
+                _ => {
+                    return Err(
+                        self.error_at(token, &format!("`{field}:` expects an LLVM target name"))
+                    )
+                }
+            }
+            if self.match_token(&TokenType::Minus) {
+                name.push('-');
+            } else if self.match_token(&TokenType::Dot) {
+                name.push('.');
+            } else {
+                return Ok(name);
+            }
+        }
+    }
+
     /// The parameters of a function. With `extent_names`, a tensor type of a parameter can name
     /// its run-time extents, as `?n` does in `t : &Tensor<f32, [?n]>`.
     fn parse_comma_separated_params(
@@ -708,29 +733,7 @@ impl<'a> Parser<'a> {
                     };
                 }
                 "isa" => {
-                    let mut name = match &self.advance().kind {
-                        TokenType::Identifier(s) => String::from(&**s),
-                        other => {
-                            return Err(self.error(&format!(
-                                "`isa:` expects a CPU name such as sifive-u74, got {:?}",
-                                other
-                            )))
-                        }
-                    };
-                    while self.match_token(&TokenType::Minus) {
-                        match &self.advance().kind {
-                            TokenType::Identifier(s) => {
-                                name.push('-');
-                                name.push_str(s);
-                            }
-                            other => {
-                                return Err(self.error(&format!(
-                                    "`isa:` expects a name after '-', got {:?}",
-                                    other
-                                )))
-                            }
-                        }
-                    }
+                    let name = self.parse_target_name("isa")?;
                     isa = Some(crate::symbol::Symbol::from(name.as_str()));
                 }
 
@@ -738,15 +741,17 @@ impl<'a> Parser<'a> {
                     self.consume(&TokenType::LeftBracket, "Expected '[' after 'features'")?;
                     let mut listed: Vec<crate::symbol::Symbol> = Vec::new();
                     while !self.check(&TokenType::RightBracket) && !self.check(&TokenType::Eof) {
-                        listed.push(match &self.advance().kind {
-                            TokenType::Identifier(s) => crate::symbol::Symbol::from(&**s),
-                            other => {
-                                return Err(self.error(&format!(
-                                "`features:` expects extension names such as v or zfh, got {:?}",
-                                other
-                            )))
-                            }
-                        });
+                        let sign = if self.match_token(&TokenType::Minus) {
+                            "-"
+                        } else if self.match_token(&TokenType::Plus) {
+                            "+"
+                        } else {
+                            ""
+                        };
+                        let name = self.parse_target_name("features")?;
+                        listed.push(crate::symbol::Symbol::from(
+                            format!("{sign}{name}").as_str(),
+                        ));
                         if !self.match_token(&TokenType::Comma) {
                             break;
                         }
