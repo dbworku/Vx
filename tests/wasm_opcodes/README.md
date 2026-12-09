@@ -44,6 +44,14 @@ node spec/node_suite.mjs legacy-embedded "$OUT"
 
 The embedded runs replace matching instructions in upstream Wasm functions with calls into the Vx-generated exports. Runtime call counts distinguish assertions that exercised Vx from assertions that ran wholly upstream. The oracle accepts the documented NaN classes and alternative results. Some cases use different immediates or contain validation-only modules. The upstream control also records the WABT interpreter's result independently of Vx and Node.
 
+## PR #5 review head
+
+On [`7e9dd98`](https://github.com/dbworku/Vx/commit/7e9dd989be91ec023deb23b873026dbfd92c3235), both the flat and legacy generators emitted the expected instruction in every linked opcode probe. This covers all 236 standard SIMD128 instructions and all 20 relaxed instructions. The 512 function checks passed 49,240 runtime comparisons, including 44 expected memory traps. The lane-immediate and shuffle supplement passed 31,920 additional comparisons. The official suite passed 23,755 assertions that entered Vx functions per generator, exercising 250 opcodes. The direct probes cover all 256.
+
+All 209 ordinary Vx kernels passed 6,976 lane and scalar checks for each generator on each SIMD profile. Across these profiles the corpus exercised 116 distinct SIMD mnemonics. Standard and relaxed execution both preserved the required results. The arithmetic supplement checked 31,944 lane values and 400 expected language aborts in 60 linked modules. The additional slice tests covered valid lanes and bounds failures. The compiler's own fixtures also exercised 32- and 64-lane masks, early exits, all 65,536 half-precision bit patterns for f16 and bf16 negation, and single-lane consumers.
+
+[Opcode matrix](reports/pr5-coverage.tsv) · [Function-level public Vx disassembly inventory](reports/pr5-public-kernels.tsv) · [Toolchain and runtime counts](reports/pr5-run.json) · [Flat specification replay](reports/pr5-flat-spec.json) · [Legacy specification replay](reports/pr5-legacy-spec.json)
+
 ## Recorded pre-merge run
 
 The first run used a local integration of fork main at 3be201d and PR heads 699fc79 (#1), 66496e7 (#4) and 5afd852 (#5). For all 256 opcode probes both generators produced one matching SIMD instruction. All 49,240 linked runtime comparisons passed, including 44 expected memory traps. The separate lane-immediate and shuffle run passed 31,920 comparisons. In the upstream replay each generator passed 23,755 assertions that called Vx, covering 250 opcodes. Four relaxed truncations and the fixture-specific shuffle and constant were covered separately. WABT's interpreter disagreed with three relaxed dot-product expectations on the original upstream modules. Node passed those cases with both original and Vx code.

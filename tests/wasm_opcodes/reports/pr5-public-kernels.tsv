@@ -1,0 +1,837 @@
+build	function	element	lane_count	operation	code_shape	failed_lane_checks	call_instructions	SIMD_mnemonics
+flat	k_i8_16_add	i8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+flat	k_i8_16_sub	i8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+flat	k_i8_16_mul	i8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+flat	k_i8_16_bitand	i8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_i8_16_bitor	i8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_i8_16_bitxor	i8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_i8_16_eq	i8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+flat	k_i8_16_ne	i8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+flat	k_i8_16_lt	i8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_s, i8x16.bitmask
+flat	k_i8_16_le	i8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_s, i8x16.bitmask
+flat	k_i8_16_gt	i8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_s, i8x16.bitmask
+flat	k_i8_16_ge	i8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_s, i8x16.bitmask
+flat	k_i8_16_any	i8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+flat	k_i8_16_all	i8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+flat	k_i8_16_splat	i8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+flat	k_i8_16_getlane	i8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_i8_16_setlane	i8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_u8_16_add	u8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+flat	k_u8_16_sub	u8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+flat	k_u8_16_mul	u8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+flat	k_u8_16_bitand	u8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_u8_16_bitor	u8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_u8_16_bitxor	u8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_u8_16_eq	u8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+flat	k_u8_16_ne	u8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+flat	k_u8_16_lt	u8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_u, i8x16.bitmask
+flat	k_u8_16_le	u8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_u, i8x16.bitmask
+flat	k_u8_16_gt	u8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_u, i8x16.bitmask
+flat	k_u8_16_ge	u8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_u, i8x16.bitmask
+flat	k_u8_16_any	u8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+flat	k_u8_16_all	u8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+flat	k_u8_16_splat	u8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+flat	k_u8_16_getlane	u8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_u8_16_setlane	u8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_u8_16_reverse	u8	16	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat	k_u8_16_select	u8	16	select	SIMD instruction or sequence	0	0	v128.load ×3, i8x16.lt_u, v128.bitselect, v128.store
+flat	k_u8_16_int_min	u8	16	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.min_u, v128.store
+flat	k_u8_16_int_max	u8	16	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.max_u, v128.store
+flat	k_u8_16_not_bits	u8	16	not_bits	SIMD instruction or sequence	0	0	v128.load, v128.not, v128.store
+flat	k_u8_16_andnot	u8	16	andnot	SIMD instruction or sequence	0	0	v128.load ×2, v128.andnot, v128.store
+flat	k_u8_16_bitselect	u8	16	bitselect	SIMD instruction or sequence	0	0	v128.load ×3, v128.bitselect, v128.store
+flat	k_u8_16_lookup	u8	16	lookup	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.swizzle, v128.store
+flat	k_u8_16_lookup_or_zero	u8	16	lookup_or_zero	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.swizzle, v128.store
+flat	k_i16_8_add	i16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+flat	k_i16_8_sub	i16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+flat	k_i16_8_mul	i16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+flat	k_i16_8_bitand	i16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_i16_8_bitor	i16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_i16_8_bitxor	i16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_i16_8_eq	i16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+flat	k_i16_8_ne	i16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+flat	k_i16_8_lt	i16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_s, i16x8.bitmask
+flat	k_i16_8_le	i16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_s, i16x8.bitmask
+flat	k_i16_8_gt	i16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_s, i16x8.bitmask
+flat	k_i16_8_ge	i16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_s, i16x8.bitmask
+flat	k_i16_8_any	i16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+flat	k_i16_8_all	i16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+flat	k_i16_8_splat	i16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+flat	k_i16_8_getlane	i16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_i16_8_setlane	i16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_u16_8_add	u16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+flat	k_u16_8_sub	u16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+flat	k_u16_8_mul	u16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+flat	k_u16_8_bitand	u16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_u16_8_bitor	u16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_u16_8_bitxor	u16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_u16_8_eq	u16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+flat	k_u16_8_ne	u16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+flat	k_u16_8_lt	u16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_u, i16x8.bitmask
+flat	k_u16_8_le	u16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_u, i16x8.bitmask
+flat	k_u16_8_gt	u16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_u, i16x8.bitmask
+flat	k_u16_8_ge	u16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_u, i16x8.bitmask
+flat	k_u16_8_any	u16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+flat	k_u16_8_all	u16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+flat	k_u16_8_splat	u16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+flat	k_u16_8_getlane	u16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_u16_8_setlane	u16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_i32_4_add	i32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+flat	k_i32_4_sub	i32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+flat	k_i32_4_mul	i32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+flat	k_i32_4_bitand	i32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_i32_4_bitor	i32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_i32_4_bitxor	i32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_i32_4_eq	i32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+flat	k_i32_4_ne	i32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+flat	k_i32_4_lt	i32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_s, i32x4.bitmask
+flat	k_i32_4_le	i32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_s, i32x4.bitmask
+flat	k_i32_4_gt	i32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_s, i32x4.bitmask
+flat	k_i32_4_ge	i32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_s, i32x4.bitmask
+flat	k_i32_4_any	i32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+flat	k_i32_4_all	i32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+flat	k_i32_4_splat	i32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat	k_i32_4_getlane	i32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_i32_4_setlane	i32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_i32_4_reverse	i32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat	k_i32_4_select	i32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, i32x4.lt_s, v128.bitselect, v128.store
+flat	k_i32_4_int_min	i32	4	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.min_s, v128.store
+flat	k_i32_4_int_max	i32	4	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.max_s, v128.store
+flat	k_i32_4_int_abs	i32	4	int_abs	SIMD instruction or sequence	0	0	v128.load, i32x4.abs, v128.store
+flat	k_u32_4_add	u32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+flat	k_u32_4_sub	u32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+flat	k_u32_4_mul	u32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+flat	k_u32_4_bitand	u32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_u32_4_bitor	u32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_u32_4_bitxor	u32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_u32_4_eq	u32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+flat	k_u32_4_ne	u32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+flat	k_u32_4_lt	u32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_u, i32x4.bitmask
+flat	k_u32_4_le	u32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_u, i32x4.bitmask
+flat	k_u32_4_gt	u32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_u, i32x4.bitmask
+flat	k_u32_4_ge	u32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_u, i32x4.bitmask
+flat	k_u32_4_any	u32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+flat	k_u32_4_all	u32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+flat	k_u32_4_splat	u32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat	k_u32_4_getlane	u32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_u32_4_setlane	u32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_i64_2_add	i64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+flat	k_i64_2_sub	i64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+flat	k_i64_2_mul	i64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+flat	k_i64_2_bitand	i64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_i64_2_bitor	i64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_i64_2_bitxor	i64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_i64_2_eq	i64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+flat	k_i64_2_ne	i64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+flat	k_i64_2_lt	i64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, i64x2.bitmask
+flat	k_i64_2_le	i64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, i64x2.bitmask
+flat	k_i64_2_gt	i64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, i64x2.bitmask
+flat	k_i64_2_ge	i64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, i64x2.bitmask
+flat	k_i64_2_any	i64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+flat	k_i64_2_all	i64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+flat	k_i64_2_splat	i64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat	k_i64_2_getlane	i64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_i64_2_setlane	i64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_i64_2_reverse	i64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat	k_i64_2_select	i64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, i64x2.lt_s, v128.bitselect, v128.store
+flat	k_i64_2_int_min	i64	2	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, v128.bitselect, v128.store
+flat	k_i64_2_int_max	i64	2	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.bitselect, v128.store
+flat	k_i64_2_int_abs	i64	2	int_abs	SIMD instruction or sequence	0	0	v128.load, i64x2.abs, v128.store
+flat	k_u64_2_add	u64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+flat	k_u64_2_sub	u64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+flat	k_u64_2_mul	u64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+flat	k_u64_2_bitand	u64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat	k_u64_2_bitor	u64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat	k_u64_2_bitxor	u64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat	k_u64_2_eq	u64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+flat	k_u64_2_ne	u64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+flat	k_u64_2_lt	u64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s ×2, v128.xor ×2, v128.const, i64x2.bitmask
+flat	k_u64_2_le	u64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat	k_u64_2_gt	u64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat	k_u64_2_ge	u64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat	k_u64_2_any	u64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+flat	k_u64_2_all	u64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+flat	k_u64_2_splat	u64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat	k_u64_2_getlane	u64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_u64_2_setlane	u64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_f32_4_add	f32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.add, v128.store
+flat	k_f32_4_sub	f32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.sub, v128.store
+flat	k_f32_4_mul	f32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.mul, v128.store
+flat	k_f32_4_div	f32	4	div	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.div, v128.store
+flat	k_f32_4_eq	f32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, i32x4.bitmask
+flat	k_f32_4_ne	f32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, i32x4.bitmask
+flat	k_f32_4_lt	f32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.lt, i32x4.bitmask
+flat	k_f32_4_le	f32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.le, i32x4.bitmask
+flat	k_f32_4_gt	f32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.gt, i32x4.bitmask
+flat	k_f32_4_ge	f32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ge, i32x4.bitmask
+flat	k_f32_4_any	f32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, v128.any_true
+flat	k_f32_4_all	f32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, v128.any_true
+flat	k_f32_4_splat	f32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat	k_f32_4_getlane	f32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_f32_4_setlane	f32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_f32_4_reverse	f32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat	k_f32_4_select	f32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, f32x4.lt, v128.bitselect, v128.store
+flat	k_f32_4_abs	f32	4	abs	SIMD instruction or sequence	0	0	v128.load, f32x4.abs, v128.store
+flat	k_f32_4_sqrt	f32	4	sqrt	SIMD instruction or sequence	0	0	v128.load, f32x4.sqrt, v128.store
+flat	k_f32_4_rsqrt_estimate	f32	4	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f32x4.sqrt, f32x4.div, v128.store
+flat	k_f32_4_rsqrt_approx	f32	4	rsqrt_approx	scalar libm calls	0	24	v128.load, v128.const ×4, i32x4.shr_u, i32x4.sub, f32x4.neg ×2, f32x4.mul ×4, f32x4.extract_lane ×20, f32x4.splat ×4, f32x4.replace_lane ×12, f32x4.ge, f32x4.le, v128.and, i32x4.all_true, f32x4.sqrt, f32x4.div, v128.bitselect, v128.store
+flat	k_f32_4_min	f32	4	min	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.min, v128.store
+flat	k_f32_4_max	f32	4	max	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.max, v128.store
+flat	k_f32_4_mul_add	f32	4	mul_add	scalar libm calls	0	4	v128.load ×3, f32x4.extract_lane ×12, f32x4.splat, f32x4.replace_lane ×3, v128.store
+flat	k_f32_4_sum	f32	4	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle ×2, f32x4.add ×2, f32x4.extract_lane
+flat	k_f64_2_add	f64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.add, v128.store
+flat	k_f64_2_sub	f64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.sub, v128.store
+flat	k_f64_2_mul	f64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.mul, v128.store
+flat	k_f64_2_div	f64	2	div	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.div, v128.store
+flat	k_f64_2_eq	f64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, i64x2.bitmask
+flat	k_f64_2_ne	f64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, i64x2.bitmask
+flat	k_f64_2_lt	f64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.lt, i64x2.bitmask
+flat	k_f64_2_le	f64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.le, i64x2.bitmask
+flat	k_f64_2_gt	f64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.gt, i64x2.bitmask
+flat	k_f64_2_ge	f64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ge, i64x2.bitmask
+flat	k_f64_2_any	f64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, v128.any_true
+flat	k_f64_2_all	f64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, v128.any_true
+flat	k_f64_2_splat	f64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat	k_f64_2_getlane	f64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat	k_f64_2_setlane	f64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat	k_f64_2_reverse	f64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat	k_f64_2_select	f64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, f64x2.lt, v128.bitselect, v128.store
+flat	k_f64_2_abs	f64	2	abs	SIMD instruction or sequence	0	0	v128.load, f64x2.abs, v128.store
+flat	k_f64_2_sqrt	f64	2	sqrt	SIMD instruction or sequence	0	0	v128.load, f64x2.sqrt, v128.store
+flat	k_f64_2_rsqrt_estimate	f64	2	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f64x2.sqrt, f64x2.div, v128.store
+flat	k_f64_2_rsqrt_approx	f64	2	rsqrt_approx	scalar libm calls	0	12	v128.load, v128.const ×4, i64x2.shr_u, i64x2.sub, f64x2.neg ×2, f64x2.mul ×4, f64x2.extract_lane ×10, f64x2.splat ×4, f64x2.replace_lane ×4, f64x2.ge, f64x2.le, v128.and, i64x2.all_true, f64x2.sqrt, f64x2.div, v128.bitselect, v128.store
+flat	k_f64_2_min	f64	2	min	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.min, v128.store
+flat	k_f64_2_max	f64	2	max	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.max, v128.store
+flat	k_f64_2_mul_add	f64	2	mul_add	scalar libm calls	0	2	v128.load ×3, f64x2.extract_lane ×6, f64x2.splat, f64x2.replace_lane, v128.store
+flat	k_f64_2_sum	f64	2	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, f64x2.add, f64x2.extract_lane
+flat	k_f32_8_add	f32	8	add	multiple v128 chunks	0	0	v128.load ×4, f32x4.add ×2, v128.store ×2
+flat	k_f32_16_add	f32	16	add	multiple v128 chunks	0	0	v128.load ×8, f32x4.add ×4, v128.store ×4
+flat	k_f64_4_add	f64	4	add	multiple v128 chunks	0	0	v128.load ×4, f64x2.add ×2, v128.store ×2
+flat	k_i32_8_add	i32	8	add	multiple v128 chunks	0	0	v128.load ×4, i32x4.add ×2, v128.store ×2
+legacy	k_i8_16_add	i8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+legacy	k_i8_16_sub	i8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+legacy	k_i8_16_mul	i8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+legacy	k_i8_16_bitand	i8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_i8_16_bitor	i8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_i8_16_bitxor	i8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_i8_16_eq	i8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+legacy	k_i8_16_ne	i8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+legacy	k_i8_16_lt	i8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_s, i8x16.bitmask
+legacy	k_i8_16_le	i8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_s, i8x16.bitmask
+legacy	k_i8_16_gt	i8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_s, i8x16.bitmask
+legacy	k_i8_16_ge	i8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_s, i8x16.bitmask
+legacy	k_i8_16_any	i8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+legacy	k_i8_16_all	i8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+legacy	k_i8_16_splat	i8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+legacy	k_i8_16_getlane	i8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_i8_16_setlane	i8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_u8_16_add	u8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+legacy	k_u8_16_sub	u8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+legacy	k_u8_16_mul	u8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+legacy	k_u8_16_bitand	u8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_u8_16_bitor	u8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_u8_16_bitxor	u8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_u8_16_eq	u8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+legacy	k_u8_16_ne	u8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+legacy	k_u8_16_lt	u8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_u, i8x16.bitmask
+legacy	k_u8_16_le	u8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_u, i8x16.bitmask
+legacy	k_u8_16_gt	u8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_u, i8x16.bitmask
+legacy	k_u8_16_ge	u8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_u, i8x16.bitmask
+legacy	k_u8_16_any	u8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+legacy	k_u8_16_all	u8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+legacy	k_u8_16_splat	u8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+legacy	k_u8_16_getlane	u8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_u8_16_setlane	u8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_u8_16_reverse	u8	16	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy	k_u8_16_select	u8	16	select	SIMD instruction or sequence	0	0	v128.load ×3, i8x16.lt_u, v128.bitselect, v128.store
+legacy	k_u8_16_int_min	u8	16	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.min_u, v128.store
+legacy	k_u8_16_int_max	u8	16	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.max_u, v128.store
+legacy	k_u8_16_not_bits	u8	16	not_bits	SIMD instruction or sequence	0	0	v128.load, v128.not, v128.store
+legacy	k_u8_16_andnot	u8	16	andnot	SIMD instruction or sequence	0	0	v128.load ×2, v128.andnot, v128.store
+legacy	k_u8_16_bitselect	u8	16	bitselect	SIMD instruction or sequence	0	0	v128.load ×3, v128.bitselect, v128.store
+legacy	k_u8_16_lookup	u8	16	lookup	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.swizzle, v128.store
+legacy	k_u8_16_lookup_or_zero	u8	16	lookup_or_zero	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.swizzle, v128.store
+legacy	k_i16_8_add	i16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+legacy	k_i16_8_sub	i16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+legacy	k_i16_8_mul	i16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+legacy	k_i16_8_bitand	i16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_i16_8_bitor	i16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_i16_8_bitxor	i16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_i16_8_eq	i16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+legacy	k_i16_8_ne	i16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+legacy	k_i16_8_lt	i16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_s, i16x8.bitmask
+legacy	k_i16_8_le	i16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_s, i16x8.bitmask
+legacy	k_i16_8_gt	i16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_s, i16x8.bitmask
+legacy	k_i16_8_ge	i16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_s, i16x8.bitmask
+legacy	k_i16_8_any	i16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+legacy	k_i16_8_all	i16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+legacy	k_i16_8_splat	i16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+legacy	k_i16_8_getlane	i16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_i16_8_setlane	i16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_u16_8_add	u16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+legacy	k_u16_8_sub	u16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+legacy	k_u16_8_mul	u16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+legacy	k_u16_8_bitand	u16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_u16_8_bitor	u16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_u16_8_bitxor	u16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_u16_8_eq	u16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+legacy	k_u16_8_ne	u16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+legacy	k_u16_8_lt	u16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_u, i16x8.bitmask
+legacy	k_u16_8_le	u16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_u, i16x8.bitmask
+legacy	k_u16_8_gt	u16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_u, i16x8.bitmask
+legacy	k_u16_8_ge	u16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_u, i16x8.bitmask
+legacy	k_u16_8_any	u16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+legacy	k_u16_8_all	u16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+legacy	k_u16_8_splat	u16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+legacy	k_u16_8_getlane	u16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_u16_8_setlane	u16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_i32_4_add	i32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+legacy	k_i32_4_sub	i32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+legacy	k_i32_4_mul	i32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+legacy	k_i32_4_bitand	i32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_i32_4_bitor	i32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_i32_4_bitxor	i32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_i32_4_eq	i32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+legacy	k_i32_4_ne	i32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+legacy	k_i32_4_lt	i32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_s, i32x4.bitmask
+legacy	k_i32_4_le	i32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_s, i32x4.bitmask
+legacy	k_i32_4_gt	i32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_s, i32x4.bitmask
+legacy	k_i32_4_ge	i32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_s, i32x4.bitmask
+legacy	k_i32_4_any	i32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+legacy	k_i32_4_all	i32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+legacy	k_i32_4_splat	i32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy	k_i32_4_getlane	i32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_i32_4_setlane	i32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_i32_4_reverse	i32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy	k_i32_4_select	i32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, i32x4.lt_s, v128.bitselect, v128.store
+legacy	k_i32_4_int_min	i32	4	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.min_s, v128.store
+legacy	k_i32_4_int_max	i32	4	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.max_s, v128.store
+legacy	k_i32_4_int_abs	i32	4	int_abs	SIMD instruction or sequence	0	0	v128.load, i32x4.abs, v128.store
+legacy	k_u32_4_add	u32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+legacy	k_u32_4_sub	u32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+legacy	k_u32_4_mul	u32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+legacy	k_u32_4_bitand	u32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_u32_4_bitor	u32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_u32_4_bitxor	u32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_u32_4_eq	u32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+legacy	k_u32_4_ne	u32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+legacy	k_u32_4_lt	u32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_u, i32x4.bitmask
+legacy	k_u32_4_le	u32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_u, i32x4.bitmask
+legacy	k_u32_4_gt	u32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_u, i32x4.bitmask
+legacy	k_u32_4_ge	u32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_u, i32x4.bitmask
+legacy	k_u32_4_any	u32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+legacy	k_u32_4_all	u32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+legacy	k_u32_4_splat	u32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy	k_u32_4_getlane	u32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_u32_4_setlane	u32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_i64_2_add	i64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+legacy	k_i64_2_sub	i64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+legacy	k_i64_2_mul	i64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+legacy	k_i64_2_bitand	i64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_i64_2_bitor	i64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_i64_2_bitxor	i64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_i64_2_eq	i64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+legacy	k_i64_2_ne	i64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+legacy	k_i64_2_lt	i64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, i64x2.bitmask
+legacy	k_i64_2_le	i64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, i64x2.bitmask
+legacy	k_i64_2_gt	i64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, i64x2.bitmask
+legacy	k_i64_2_ge	i64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, i64x2.bitmask
+legacy	k_i64_2_any	i64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+legacy	k_i64_2_all	i64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+legacy	k_i64_2_splat	i64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy	k_i64_2_getlane	i64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_i64_2_setlane	i64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_i64_2_reverse	i64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy	k_i64_2_select	i64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, i64x2.lt_s, v128.bitselect, v128.store
+legacy	k_i64_2_int_min	i64	2	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, v128.bitselect, v128.store
+legacy	k_i64_2_int_max	i64	2	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.bitselect, v128.store
+legacy	k_i64_2_int_abs	i64	2	int_abs	SIMD instruction or sequence	0	0	v128.load, i64x2.abs, v128.store
+legacy	k_u64_2_add	u64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+legacy	k_u64_2_sub	u64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+legacy	k_u64_2_mul	u64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+legacy	k_u64_2_bitand	u64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy	k_u64_2_bitor	u64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy	k_u64_2_bitxor	u64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy	k_u64_2_eq	u64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+legacy	k_u64_2_ne	u64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+legacy	k_u64_2_lt	u64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s ×2, v128.xor ×2, v128.const, i64x2.bitmask
+legacy	k_u64_2_le	u64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy	k_u64_2_gt	u64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy	k_u64_2_ge	u64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy	k_u64_2_any	u64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+legacy	k_u64_2_all	u64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+legacy	k_u64_2_splat	u64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy	k_u64_2_getlane	u64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_u64_2_setlane	u64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_f32_4_add	f32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.add, v128.store
+legacy	k_f32_4_sub	f32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.sub, v128.store
+legacy	k_f32_4_mul	f32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.mul, v128.store
+legacy	k_f32_4_div	f32	4	div	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.div, v128.store
+legacy	k_f32_4_eq	f32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, i32x4.bitmask
+legacy	k_f32_4_ne	f32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, i32x4.bitmask
+legacy	k_f32_4_lt	f32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.lt, i32x4.bitmask
+legacy	k_f32_4_le	f32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.le, i32x4.bitmask
+legacy	k_f32_4_gt	f32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.gt, i32x4.bitmask
+legacy	k_f32_4_ge	f32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ge, i32x4.bitmask
+legacy	k_f32_4_any	f32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, v128.any_true
+legacy	k_f32_4_all	f32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, v128.any_true
+legacy	k_f32_4_splat	f32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy	k_f32_4_getlane	f32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_f32_4_setlane	f32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_f32_4_reverse	f32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy	k_f32_4_select	f32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, f32x4.lt, v128.bitselect, v128.store
+legacy	k_f32_4_abs	f32	4	abs	SIMD instruction or sequence	0	0	v128.load, f32x4.abs, v128.store
+legacy	k_f32_4_sqrt	f32	4	sqrt	SIMD instruction or sequence	0	0	v128.load, f32x4.sqrt, v128.store
+legacy	k_f32_4_rsqrt_estimate	f32	4	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f32x4.sqrt, f32x4.div, v128.store
+legacy	k_f32_4_rsqrt_approx	f32	4	rsqrt_approx	scalar libm calls	0	24	v128.load, v128.const ×4, i32x4.shr_u, i32x4.sub, f32x4.neg ×2, f32x4.mul ×4, f32x4.extract_lane ×20, f32x4.splat ×4, f32x4.replace_lane ×12, f32x4.ge, f32x4.le, v128.and, i32x4.all_true, f32x4.sqrt, f32x4.div, v128.bitselect, v128.store
+legacy	k_f32_4_min	f32	4	min	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.min, v128.store
+legacy	k_f32_4_max	f32	4	max	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.max, v128.store
+legacy	k_f32_4_mul_add	f32	4	mul_add	scalar libm calls	0	4	v128.load ×3, f32x4.extract_lane ×12, f32x4.splat, f32x4.replace_lane ×3, v128.store
+legacy	k_f32_4_sum	f32	4	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle ×2, f32x4.add ×2, f32x4.extract_lane
+legacy	k_f64_2_add	f64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.add, v128.store
+legacy	k_f64_2_sub	f64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.sub, v128.store
+legacy	k_f64_2_mul	f64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.mul, v128.store
+legacy	k_f64_2_div	f64	2	div	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.div, v128.store
+legacy	k_f64_2_eq	f64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, i64x2.bitmask
+legacy	k_f64_2_ne	f64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, i64x2.bitmask
+legacy	k_f64_2_lt	f64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.lt, i64x2.bitmask
+legacy	k_f64_2_le	f64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.le, i64x2.bitmask
+legacy	k_f64_2_gt	f64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.gt, i64x2.bitmask
+legacy	k_f64_2_ge	f64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ge, i64x2.bitmask
+legacy	k_f64_2_any	f64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, v128.any_true
+legacy	k_f64_2_all	f64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, v128.any_true
+legacy	k_f64_2_splat	f64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy	k_f64_2_getlane	f64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy	k_f64_2_setlane	f64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy	k_f64_2_reverse	f64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy	k_f64_2_select	f64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, f64x2.lt, v128.bitselect, v128.store
+legacy	k_f64_2_abs	f64	2	abs	SIMD instruction or sequence	0	0	v128.load, f64x2.abs, v128.store
+legacy	k_f64_2_sqrt	f64	2	sqrt	SIMD instruction or sequence	0	0	v128.load, f64x2.sqrt, v128.store
+legacy	k_f64_2_rsqrt_estimate	f64	2	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f64x2.sqrt, f64x2.div, v128.store
+legacy	k_f64_2_rsqrt_approx	f64	2	rsqrt_approx	scalar libm calls	0	12	v128.load, v128.const ×4, i64x2.shr_u, i64x2.sub, f64x2.neg ×2, f64x2.mul ×4, f64x2.extract_lane ×10, f64x2.splat ×4, f64x2.replace_lane ×4, f64x2.ge, f64x2.le, v128.and, i64x2.all_true, f64x2.sqrt, f64x2.div, v128.bitselect, v128.store
+legacy	k_f64_2_min	f64	2	min	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.min, v128.store
+legacy	k_f64_2_max	f64	2	max	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.max, v128.store
+legacy	k_f64_2_mul_add	f64	2	mul_add	scalar libm calls	0	2	v128.load ×3, f64x2.extract_lane ×6, f64x2.splat, f64x2.replace_lane, v128.store
+legacy	k_f64_2_sum	f64	2	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, f64x2.add, f64x2.extract_lane
+legacy	k_f32_8_add	f32	8	add	multiple v128 chunks	0	0	v128.load ×4, f32x4.add ×2, v128.store ×2
+legacy	k_f32_16_add	f32	16	add	multiple v128 chunks	0	0	v128.load ×8, f32x4.add ×4, v128.store ×4
+legacy	k_f64_4_add	f64	4	add	multiple v128 chunks	0	0	v128.load ×4, f64x2.add ×2, v128.store ×2
+legacy	k_i32_8_add	i32	8	add	multiple v128 chunks	0	0	v128.load ×4, i32x4.add ×2, v128.store ×2
+flat.relaxed	k_i8_16_add	i8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+flat.relaxed	k_i8_16_sub	i8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+flat.relaxed	k_i8_16_mul	i8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+flat.relaxed	k_i8_16_bitand	i8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_i8_16_bitor	i8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_i8_16_bitxor	i8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_i8_16_eq	i8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+flat.relaxed	k_i8_16_ne	i8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+flat.relaxed	k_i8_16_lt	i8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_s, i8x16.bitmask
+flat.relaxed	k_i8_16_le	i8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_s, i8x16.bitmask
+flat.relaxed	k_i8_16_gt	i8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_s, i8x16.bitmask
+flat.relaxed	k_i8_16_ge	i8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_s, i8x16.bitmask
+flat.relaxed	k_i8_16_any	i8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+flat.relaxed	k_i8_16_all	i8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+flat.relaxed	k_i8_16_splat	i8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+flat.relaxed	k_i8_16_getlane	i8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_i8_16_setlane	i8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_u8_16_add	u8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+flat.relaxed	k_u8_16_sub	u8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+flat.relaxed	k_u8_16_mul	u8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+flat.relaxed	k_u8_16_bitand	u8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_u8_16_bitor	u8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_u8_16_bitxor	u8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_u8_16_eq	u8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+flat.relaxed	k_u8_16_ne	u8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+flat.relaxed	k_u8_16_lt	u8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_u, i8x16.bitmask
+flat.relaxed	k_u8_16_le	u8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_u, i8x16.bitmask
+flat.relaxed	k_u8_16_gt	u8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_u, i8x16.bitmask
+flat.relaxed	k_u8_16_ge	u8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_u, i8x16.bitmask
+flat.relaxed	k_u8_16_any	u8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+flat.relaxed	k_u8_16_all	u8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+flat.relaxed	k_u8_16_splat	u8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+flat.relaxed	k_u8_16_getlane	u8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_u8_16_setlane	u8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_u8_16_reverse	u8	16	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat.relaxed	k_u8_16_select	u8	16	select	SIMD instruction or sequence	0	0	v128.load ×3, i8x16.lt_u, v128.bitselect, v128.store
+flat.relaxed	k_u8_16_int_min	u8	16	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.min_u, v128.store
+flat.relaxed	k_u8_16_int_max	u8	16	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.max_u, v128.store
+flat.relaxed	k_u8_16_not_bits	u8	16	not_bits	SIMD instruction or sequence	0	0	v128.load, v128.not, v128.store
+flat.relaxed	k_u8_16_andnot	u8	16	andnot	SIMD instruction or sequence	0	0	v128.load ×2, v128.andnot, v128.store
+flat.relaxed	k_u8_16_bitselect	u8	16	bitselect	SIMD instruction or sequence	0	0	v128.load ×3, v128.bitselect, v128.store
+flat.relaxed	k_u8_16_lookup	u8	16	lookup	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.relaxed_swizzle, v128.store
+flat.relaxed	k_u8_16_lookup_or_zero	u8	16	lookup_or_zero	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.relaxed_swizzle, v128.store
+flat.relaxed	k_i16_8_add	i16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+flat.relaxed	k_i16_8_sub	i16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+flat.relaxed	k_i16_8_mul	i16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+flat.relaxed	k_i16_8_bitand	i16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_i16_8_bitor	i16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_i16_8_bitxor	i16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_i16_8_eq	i16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+flat.relaxed	k_i16_8_ne	i16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+flat.relaxed	k_i16_8_lt	i16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_s, i16x8.bitmask
+flat.relaxed	k_i16_8_le	i16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_s, i16x8.bitmask
+flat.relaxed	k_i16_8_gt	i16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_s, i16x8.bitmask
+flat.relaxed	k_i16_8_ge	i16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_s, i16x8.bitmask
+flat.relaxed	k_i16_8_any	i16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+flat.relaxed	k_i16_8_all	i16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+flat.relaxed	k_i16_8_splat	i16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+flat.relaxed	k_i16_8_getlane	i16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_i16_8_setlane	i16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_u16_8_add	u16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+flat.relaxed	k_u16_8_sub	u16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+flat.relaxed	k_u16_8_mul	u16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+flat.relaxed	k_u16_8_bitand	u16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_u16_8_bitor	u16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_u16_8_bitxor	u16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_u16_8_eq	u16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+flat.relaxed	k_u16_8_ne	u16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+flat.relaxed	k_u16_8_lt	u16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_u, i16x8.bitmask
+flat.relaxed	k_u16_8_le	u16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_u, i16x8.bitmask
+flat.relaxed	k_u16_8_gt	u16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_u, i16x8.bitmask
+flat.relaxed	k_u16_8_ge	u16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_u, i16x8.bitmask
+flat.relaxed	k_u16_8_any	u16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+flat.relaxed	k_u16_8_all	u16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+flat.relaxed	k_u16_8_splat	u16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+flat.relaxed	k_u16_8_getlane	u16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_u16_8_setlane	u16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_i32_4_add	i32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+flat.relaxed	k_i32_4_sub	i32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+flat.relaxed	k_i32_4_mul	i32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+flat.relaxed	k_i32_4_bitand	i32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_i32_4_bitor	i32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_i32_4_bitxor	i32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_i32_4_eq	i32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+flat.relaxed	k_i32_4_ne	i32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+flat.relaxed	k_i32_4_lt	i32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_s, i32x4.bitmask
+flat.relaxed	k_i32_4_le	i32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_s, i32x4.bitmask
+flat.relaxed	k_i32_4_gt	i32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_s, i32x4.bitmask
+flat.relaxed	k_i32_4_ge	i32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_s, i32x4.bitmask
+flat.relaxed	k_i32_4_any	i32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+flat.relaxed	k_i32_4_all	i32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+flat.relaxed	k_i32_4_splat	i32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat.relaxed	k_i32_4_getlane	i32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_i32_4_setlane	i32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_i32_4_reverse	i32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat.relaxed	k_i32_4_select	i32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, i32x4.lt_s, v128.bitselect, v128.store
+flat.relaxed	k_i32_4_int_min	i32	4	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.min_s, v128.store
+flat.relaxed	k_i32_4_int_max	i32	4	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.max_s, v128.store
+flat.relaxed	k_i32_4_int_abs	i32	4	int_abs	SIMD instruction or sequence	0	0	v128.load, i32x4.abs, v128.store
+flat.relaxed	k_u32_4_add	u32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+flat.relaxed	k_u32_4_sub	u32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+flat.relaxed	k_u32_4_mul	u32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+flat.relaxed	k_u32_4_bitand	u32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_u32_4_bitor	u32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_u32_4_bitxor	u32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_u32_4_eq	u32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+flat.relaxed	k_u32_4_ne	u32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+flat.relaxed	k_u32_4_lt	u32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_u, i32x4.bitmask
+flat.relaxed	k_u32_4_le	u32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_u, i32x4.bitmask
+flat.relaxed	k_u32_4_gt	u32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_u, i32x4.bitmask
+flat.relaxed	k_u32_4_ge	u32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_u, i32x4.bitmask
+flat.relaxed	k_u32_4_any	u32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+flat.relaxed	k_u32_4_all	u32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+flat.relaxed	k_u32_4_splat	u32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat.relaxed	k_u32_4_getlane	u32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_u32_4_setlane	u32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_i64_2_add	i64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+flat.relaxed	k_i64_2_sub	i64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+flat.relaxed	k_i64_2_mul	i64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+flat.relaxed	k_i64_2_bitand	i64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_i64_2_bitor	i64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_i64_2_bitxor	i64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_i64_2_eq	i64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+flat.relaxed	k_i64_2_ne	i64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+flat.relaxed	k_i64_2_lt	i64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, i64x2.bitmask
+flat.relaxed	k_i64_2_le	i64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, i64x2.bitmask
+flat.relaxed	k_i64_2_gt	i64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, i64x2.bitmask
+flat.relaxed	k_i64_2_ge	i64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, i64x2.bitmask
+flat.relaxed	k_i64_2_any	i64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+flat.relaxed	k_i64_2_all	i64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+flat.relaxed	k_i64_2_splat	i64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat.relaxed	k_i64_2_getlane	i64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_i64_2_setlane	i64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_i64_2_reverse	i64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat.relaxed	k_i64_2_select	i64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, i64x2.lt_s, v128.bitselect, v128.store
+flat.relaxed	k_i64_2_int_min	i64	2	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, v128.bitselect, v128.store
+flat.relaxed	k_i64_2_int_max	i64	2	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.bitselect, v128.store
+flat.relaxed	k_i64_2_int_abs	i64	2	int_abs	SIMD instruction or sequence	0	0	v128.load, i64x2.abs, v128.store
+flat.relaxed	k_u64_2_add	u64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+flat.relaxed	k_u64_2_sub	u64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+flat.relaxed	k_u64_2_mul	u64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+flat.relaxed	k_u64_2_bitand	u64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+flat.relaxed	k_u64_2_bitor	u64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+flat.relaxed	k_u64_2_bitxor	u64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+flat.relaxed	k_u64_2_eq	u64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+flat.relaxed	k_u64_2_ne	u64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+flat.relaxed	k_u64_2_lt	u64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s ×2, v128.xor ×2, v128.const, i64x2.bitmask
+flat.relaxed	k_u64_2_le	u64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat.relaxed	k_u64_2_gt	u64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat.relaxed	k_u64_2_ge	u64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+flat.relaxed	k_u64_2_any	u64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+flat.relaxed	k_u64_2_all	u64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+flat.relaxed	k_u64_2_splat	u64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat.relaxed	k_u64_2_getlane	u64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_u64_2_setlane	u64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_f32_4_add	f32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.add, v128.store
+flat.relaxed	k_f32_4_sub	f32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.sub, v128.store
+flat.relaxed	k_f32_4_mul	f32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.mul, v128.store
+flat.relaxed	k_f32_4_div	f32	4	div	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.div, v128.store
+flat.relaxed	k_f32_4_eq	f32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, i32x4.bitmask
+flat.relaxed	k_f32_4_ne	f32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, i32x4.bitmask
+flat.relaxed	k_f32_4_lt	f32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.lt, i32x4.bitmask
+flat.relaxed	k_f32_4_le	f32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.le, i32x4.bitmask
+flat.relaxed	k_f32_4_gt	f32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.gt, i32x4.bitmask
+flat.relaxed	k_f32_4_ge	f32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ge, i32x4.bitmask
+flat.relaxed	k_f32_4_any	f32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, v128.any_true
+flat.relaxed	k_f32_4_all	f32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, v128.any_true
+flat.relaxed	k_f32_4_splat	f32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+flat.relaxed	k_f32_4_getlane	f32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_f32_4_setlane	f32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_f32_4_reverse	f32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat.relaxed	k_f32_4_select	f32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, f32x4.lt, v128.bitselect, v128.store
+flat.relaxed	k_f32_4_abs	f32	4	abs	SIMD instruction or sequence	0	0	v128.load, f32x4.abs, v128.store
+flat.relaxed	k_f32_4_sqrt	f32	4	sqrt	SIMD instruction or sequence	0	0	v128.load, f32x4.sqrt, v128.store
+flat.relaxed	k_f32_4_rsqrt_estimate	f32	4	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f32x4.sqrt, f32x4.div, v128.store
+flat.relaxed	k_f32_4_rsqrt_approx	f32	4	rsqrt_approx	scalar libm calls	0	24	v128.load, v128.const ×4, i32x4.shr_u, i32x4.sub, f32x4.neg ×2, f32x4.mul ×4, f32x4.extract_lane ×20, f32x4.splat ×4, f32x4.replace_lane ×12, f32x4.ge, f32x4.le, v128.and, i32x4.all_true, f32x4.sqrt, f32x4.div, v128.bitselect, v128.store
+flat.relaxed	k_f32_4_min	f32	4	min	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.min, v128.store
+flat.relaxed	k_f32_4_max	f32	4	max	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.max, v128.store
+flat.relaxed	k_f32_4_mul_add	f32	4	mul_add	scalar libm calls	0	4	v128.load ×3, f32x4.extract_lane ×12, f32x4.splat, f32x4.replace_lane ×3, v128.store
+flat.relaxed	k_f32_4_sum	f32	4	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle ×2, f32x4.add ×2, f32x4.extract_lane
+flat.relaxed	k_f64_2_add	f64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.add, v128.store
+flat.relaxed	k_f64_2_sub	f64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.sub, v128.store
+flat.relaxed	k_f64_2_mul	f64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.mul, v128.store
+flat.relaxed	k_f64_2_div	f64	2	div	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.div, v128.store
+flat.relaxed	k_f64_2_eq	f64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, i64x2.bitmask
+flat.relaxed	k_f64_2_ne	f64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, i64x2.bitmask
+flat.relaxed	k_f64_2_lt	f64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.lt, i64x2.bitmask
+flat.relaxed	k_f64_2_le	f64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.le, i64x2.bitmask
+flat.relaxed	k_f64_2_gt	f64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.gt, i64x2.bitmask
+flat.relaxed	k_f64_2_ge	f64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ge, i64x2.bitmask
+flat.relaxed	k_f64_2_any	f64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, v128.any_true
+flat.relaxed	k_f64_2_all	f64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, v128.any_true
+flat.relaxed	k_f64_2_splat	f64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+flat.relaxed	k_f64_2_getlane	f64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+flat.relaxed	k_f64_2_setlane	f64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+flat.relaxed	k_f64_2_reverse	f64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+flat.relaxed	k_f64_2_select	f64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, f64x2.lt, v128.bitselect, v128.store
+flat.relaxed	k_f64_2_abs	f64	2	abs	SIMD instruction or sequence	0	0	v128.load, f64x2.abs, v128.store
+flat.relaxed	k_f64_2_sqrt	f64	2	sqrt	SIMD instruction or sequence	0	0	v128.load, f64x2.sqrt, v128.store
+flat.relaxed	k_f64_2_rsqrt_estimate	f64	2	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f64x2.sqrt, f64x2.div, v128.store
+flat.relaxed	k_f64_2_rsqrt_approx	f64	2	rsqrt_approx	scalar libm calls	0	12	v128.load, v128.const ×4, i64x2.shr_u, i64x2.sub, f64x2.neg ×2, f64x2.mul ×4, f64x2.extract_lane ×10, f64x2.splat ×4, f64x2.replace_lane ×4, f64x2.ge, f64x2.le, v128.and, i64x2.all_true, f64x2.sqrt, f64x2.div, v128.bitselect, v128.store
+flat.relaxed	k_f64_2_min	f64	2	min	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.min, v128.store
+flat.relaxed	k_f64_2_max	f64	2	max	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.max, v128.store
+flat.relaxed	k_f64_2_mul_add	f64	2	mul_add	scalar libm calls	0	2	v128.load ×3, f64x2.extract_lane ×6, f64x2.splat, f64x2.replace_lane, v128.store
+flat.relaxed	k_f64_2_sum	f64	2	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, f64x2.add, f64x2.extract_lane
+flat.relaxed	k_f32_8_add	f32	8	add	multiple v128 chunks	0	0	v128.load ×4, f32x4.add ×2, v128.store ×2
+flat.relaxed	k_f32_16_add	f32	16	add	multiple v128 chunks	0	0	v128.load ×8, f32x4.add ×4, v128.store ×4
+flat.relaxed	k_f64_4_add	f64	4	add	multiple v128 chunks	0	0	v128.load ×4, f64x2.add ×2, v128.store ×2
+flat.relaxed	k_i32_8_add	i32	8	add	multiple v128 chunks	0	0	v128.load ×4, i32x4.add ×2, v128.store ×2
+legacy.relaxed	k_i8_16_add	i8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+legacy.relaxed	k_i8_16_sub	i8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+legacy.relaxed	k_i8_16_mul	i8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+legacy.relaxed	k_i8_16_bitand	i8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_i8_16_bitor	i8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_i8_16_bitxor	i8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_i8_16_eq	i8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+legacy.relaxed	k_i8_16_ne	i8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+legacy.relaxed	k_i8_16_lt	i8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_s, i8x16.bitmask
+legacy.relaxed	k_i8_16_le	i8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_s, i8x16.bitmask
+legacy.relaxed	k_i8_16_gt	i8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_s, i8x16.bitmask
+legacy.relaxed	k_i8_16_ge	i8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_s, i8x16.bitmask
+legacy.relaxed	k_i8_16_any	i8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+legacy.relaxed	k_i8_16_all	i8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+legacy.relaxed	k_i8_16_splat	i8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+legacy.relaxed	k_i8_16_getlane	i8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_i8_16_setlane	i8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_u8_16_add	u8	16	add	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.add, v128.store
+legacy.relaxed	k_u8_16_sub	u8	16	sub	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.sub, v128.store
+legacy.relaxed	k_u8_16_mul	u8	16	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.extmul_low_i8x16_u, i16x8.extmul_high_i8x16_u, i8x16.shuffle, v128.store
+legacy.relaxed	k_u8_16_bitand	u8	16	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_u8_16_bitor	u8	16	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_u8_16_bitxor	u8	16	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_u8_16_eq	u8	16	eq	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, i8x16.bitmask
+legacy.relaxed	k_u8_16_ne	u8	16	ne	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, i8x16.bitmask
+legacy.relaxed	k_u8_16_lt	u8	16	lt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.lt_u, i8x16.bitmask
+legacy.relaxed	k_u8_16_le	u8	16	le	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.le_u, i8x16.bitmask
+legacy.relaxed	k_u8_16_gt	u8	16	gt	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.gt_u, i8x16.bitmask
+legacy.relaxed	k_u8_16_ge	u8	16	ge	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ge_u, i8x16.bitmask
+legacy.relaxed	k_u8_16_any	u8	16	any	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.eq, v128.any_true
+legacy.relaxed	k_u8_16_all	u8	16	all	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.ne, v128.any_true
+legacy.relaxed	k_u8_16_splat	u8	16	splat	SIMD instruction or sequence	0	0	v128.load8_splat, v128.store
+legacy.relaxed	k_u8_16_getlane	u8	16	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_u8_16_setlane	u8	16	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_u8_16_reverse	u8	16	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy.relaxed	k_u8_16_select	u8	16	select	SIMD instruction or sequence	0	0	v128.load ×3, i8x16.lt_u, v128.bitselect, v128.store
+legacy.relaxed	k_u8_16_int_min	u8	16	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.min_u, v128.store
+legacy.relaxed	k_u8_16_int_max	u8	16	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.max_u, v128.store
+legacy.relaxed	k_u8_16_not_bits	u8	16	not_bits	SIMD instruction or sequence	0	0	v128.load, v128.not, v128.store
+legacy.relaxed	k_u8_16_andnot	u8	16	andnot	SIMD instruction or sequence	0	0	v128.load ×2, v128.andnot, v128.store
+legacy.relaxed	k_u8_16_bitselect	u8	16	bitselect	SIMD instruction or sequence	0	0	v128.load ×3, v128.bitselect, v128.store
+legacy.relaxed	k_u8_16_lookup	u8	16	lookup	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.relaxed_swizzle, v128.store
+legacy.relaxed	k_u8_16_lookup_or_zero	u8	16	lookup_or_zero	SIMD instruction or sequence	0	0	v128.load ×2, v128.const, v128.and, i8x16.relaxed_swizzle, v128.store
+legacy.relaxed	k_i16_8_add	i16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+legacy.relaxed	k_i16_8_sub	i16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+legacy.relaxed	k_i16_8_mul	i16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+legacy.relaxed	k_i16_8_bitand	i16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_i16_8_bitor	i16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_i16_8_bitxor	i16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_i16_8_eq	i16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+legacy.relaxed	k_i16_8_ne	i16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+legacy.relaxed	k_i16_8_lt	i16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_s, i16x8.bitmask
+legacy.relaxed	k_i16_8_le	i16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_s, i16x8.bitmask
+legacy.relaxed	k_i16_8_gt	i16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_s, i16x8.bitmask
+legacy.relaxed	k_i16_8_ge	i16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_s, i16x8.bitmask
+legacy.relaxed	k_i16_8_any	i16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+legacy.relaxed	k_i16_8_all	i16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+legacy.relaxed	k_i16_8_splat	i16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+legacy.relaxed	k_i16_8_getlane	i16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_i16_8_setlane	i16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_u16_8_add	u16	8	add	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.add, v128.store
+legacy.relaxed	k_u16_8_sub	u16	8	sub	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.sub, v128.store
+legacy.relaxed	k_u16_8_mul	u16	8	mul	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.mul, v128.store
+legacy.relaxed	k_u16_8_bitand	u16	8	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_u16_8_bitor	u16	8	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_u16_8_bitxor	u16	8	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_u16_8_eq	u16	8	eq	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, i16x8.bitmask
+legacy.relaxed	k_u16_8_ne	u16	8	ne	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, i16x8.bitmask
+legacy.relaxed	k_u16_8_lt	u16	8	lt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.lt_u, i16x8.bitmask
+legacy.relaxed	k_u16_8_le	u16	8	le	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.le_u, i16x8.bitmask
+legacy.relaxed	k_u16_8_gt	u16	8	gt	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.gt_u, i16x8.bitmask
+legacy.relaxed	k_u16_8_ge	u16	8	ge	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ge_u, i16x8.bitmask
+legacy.relaxed	k_u16_8_any	u16	8	any	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.eq, v128.any_true
+legacy.relaxed	k_u16_8_all	u16	8	all	SIMD instruction or sequence	0	0	v128.load ×2, i16x8.ne, v128.any_true
+legacy.relaxed	k_u16_8_splat	u16	8	splat	SIMD instruction or sequence	0	0	v128.load16_splat, v128.store
+legacy.relaxed	k_u16_8_getlane	u16	8	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_u16_8_setlane	u16	8	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_i32_4_add	i32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+legacy.relaxed	k_i32_4_sub	i32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+legacy.relaxed	k_i32_4_mul	i32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+legacy.relaxed	k_i32_4_bitand	i32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_i32_4_bitor	i32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_i32_4_bitxor	i32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_i32_4_eq	i32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+legacy.relaxed	k_i32_4_ne	i32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+legacy.relaxed	k_i32_4_lt	i32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_s, i32x4.bitmask
+legacy.relaxed	k_i32_4_le	i32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_s, i32x4.bitmask
+legacy.relaxed	k_i32_4_gt	i32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_s, i32x4.bitmask
+legacy.relaxed	k_i32_4_ge	i32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_s, i32x4.bitmask
+legacy.relaxed	k_i32_4_any	i32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+legacy.relaxed	k_i32_4_all	i32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+legacy.relaxed	k_i32_4_splat	i32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy.relaxed	k_i32_4_getlane	i32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_i32_4_setlane	i32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_i32_4_reverse	i32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy.relaxed	k_i32_4_select	i32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, i32x4.lt_s, v128.bitselect, v128.store
+legacy.relaxed	k_i32_4_int_min	i32	4	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.min_s, v128.store
+legacy.relaxed	k_i32_4_int_max	i32	4	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.max_s, v128.store
+legacy.relaxed	k_i32_4_int_abs	i32	4	int_abs	SIMD instruction or sequence	0	0	v128.load, i32x4.abs, v128.store
+legacy.relaxed	k_u32_4_add	u32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.add, v128.store
+legacy.relaxed	k_u32_4_sub	u32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.sub, v128.store
+legacy.relaxed	k_u32_4_mul	u32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.mul, v128.store
+legacy.relaxed	k_u32_4_bitand	u32	4	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_u32_4_bitor	u32	4	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_u32_4_bitxor	u32	4	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_u32_4_eq	u32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, i32x4.bitmask
+legacy.relaxed	k_u32_4_ne	u32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, i32x4.bitmask
+legacy.relaxed	k_u32_4_lt	u32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.lt_u, i32x4.bitmask
+legacy.relaxed	k_u32_4_le	u32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.le_u, i32x4.bitmask
+legacy.relaxed	k_u32_4_gt	u32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.gt_u, i32x4.bitmask
+legacy.relaxed	k_u32_4_ge	u32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ge_u, i32x4.bitmask
+legacy.relaxed	k_u32_4_any	u32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.eq, v128.any_true
+legacy.relaxed	k_u32_4_all	u32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, i32x4.ne, v128.any_true
+legacy.relaxed	k_u32_4_splat	u32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy.relaxed	k_u32_4_getlane	u32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_u32_4_setlane	u32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_i64_2_add	i64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+legacy.relaxed	k_i64_2_sub	i64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+legacy.relaxed	k_i64_2_mul	i64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+legacy.relaxed	k_i64_2_bitand	i64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_i64_2_bitor	i64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_i64_2_bitxor	i64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_i64_2_eq	i64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+legacy.relaxed	k_i64_2_ne	i64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+legacy.relaxed	k_i64_2_lt	i64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, i64x2.bitmask
+legacy.relaxed	k_i64_2_le	i64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, i64x2.bitmask
+legacy.relaxed	k_i64_2_gt	i64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, i64x2.bitmask
+legacy.relaxed	k_i64_2_ge	i64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, i64x2.bitmask
+legacy.relaxed	k_i64_2_any	i64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+legacy.relaxed	k_i64_2_all	i64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+legacy.relaxed	k_i64_2_splat	i64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy.relaxed	k_i64_2_getlane	i64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_i64_2_setlane	i64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_i64_2_reverse	i64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy.relaxed	k_i64_2_select	i64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, i64x2.lt_s, v128.bitselect, v128.store
+legacy.relaxed	k_i64_2_int_min	i64	2	int_min	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s, v128.bitselect, v128.store
+legacy.relaxed	k_i64_2_int_max	i64	2	int_max	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.bitselect, v128.store
+legacy.relaxed	k_i64_2_int_abs	i64	2	int_abs	SIMD instruction or sequence	0	0	v128.load, i64x2.abs, v128.store
+legacy.relaxed	k_u64_2_add	u64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.add, v128.store
+legacy.relaxed	k_u64_2_sub	u64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.sub, v128.store
+legacy.relaxed	k_u64_2_mul	u64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.mul, v128.store
+legacy.relaxed	k_u64_2_bitand	u64	2	bitand	SIMD instruction or sequence	0	0	v128.load ×2, v128.and, v128.store
+legacy.relaxed	k_u64_2_bitor	u64	2	bitor	SIMD instruction or sequence	0	0	v128.load ×2, v128.or, v128.store
+legacy.relaxed	k_u64_2_bitxor	u64	2	bitxor	SIMD instruction or sequence	0	0	v128.load ×2, v128.xor, v128.store
+legacy.relaxed	k_u64_2_eq	u64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, i64x2.bitmask
+legacy.relaxed	k_u64_2_ne	u64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, i64x2.bitmask
+legacy.relaxed	k_u64_2_lt	u64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.lt_s ×2, v128.xor ×2, v128.const, i64x2.bitmask
+legacy.relaxed	k_u64_2_le	u64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.le_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy.relaxed	k_u64_2_gt	u64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.gt_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy.relaxed	k_u64_2_ge	u64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ge_s, v128.xor ×2, v128.const, i64x2.lt_s, i64x2.bitmask
+legacy.relaxed	k_u64_2_any	u64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.eq, v128.any_true
+legacy.relaxed	k_u64_2_all	u64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, i64x2.ne, v128.any_true
+legacy.relaxed	k_u64_2_splat	u64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy.relaxed	k_u64_2_getlane	u64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_u64_2_setlane	u64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_f32_4_add	f32	4	add	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.add, v128.store
+legacy.relaxed	k_f32_4_sub	f32	4	sub	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.sub, v128.store
+legacy.relaxed	k_f32_4_mul	f32	4	mul	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.mul, v128.store
+legacy.relaxed	k_f32_4_div	f32	4	div	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.div, v128.store
+legacy.relaxed	k_f32_4_eq	f32	4	eq	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, i32x4.bitmask
+legacy.relaxed	k_f32_4_ne	f32	4	ne	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, i32x4.bitmask
+legacy.relaxed	k_f32_4_lt	f32	4	lt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.lt, i32x4.bitmask
+legacy.relaxed	k_f32_4_le	f32	4	le	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.le, i32x4.bitmask
+legacy.relaxed	k_f32_4_gt	f32	4	gt	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.gt, i32x4.bitmask
+legacy.relaxed	k_f32_4_ge	f32	4	ge	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ge, i32x4.bitmask
+legacy.relaxed	k_f32_4_any	f32	4	any	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.eq, v128.any_true
+legacy.relaxed	k_f32_4_all	f32	4	all	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.ne, v128.any_true
+legacy.relaxed	k_f32_4_splat	f32	4	splat	SIMD instruction or sequence	0	0	v128.load32_splat, v128.store
+legacy.relaxed	k_f32_4_getlane	f32	4	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_f32_4_setlane	f32	4	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_f32_4_reverse	f32	4	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy.relaxed	k_f32_4_select	f32	4	select	SIMD instruction or sequence	0	0	v128.load ×3, f32x4.lt, v128.bitselect, v128.store
+legacy.relaxed	k_f32_4_abs	f32	4	abs	SIMD instruction or sequence	0	0	v128.load, f32x4.abs, v128.store
+legacy.relaxed	k_f32_4_sqrt	f32	4	sqrt	SIMD instruction or sequence	0	0	v128.load, f32x4.sqrt, v128.store
+legacy.relaxed	k_f32_4_rsqrt_estimate	f32	4	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f32x4.sqrt, f32x4.div, v128.store
+legacy.relaxed	k_f32_4_rsqrt_approx	f32	4	rsqrt_approx	scalar libm calls	0	24	v128.load, v128.const ×4, i32x4.shr_u, i32x4.sub, f32x4.neg ×2, f32x4.mul ×4, f32x4.extract_lane ×20, f32x4.splat ×4, f32x4.replace_lane ×12, f32x4.ge, f32x4.le, v128.and, i32x4.all_true, f32x4.sqrt, f32x4.div, v128.bitselect, v128.store
+legacy.relaxed	k_f32_4_min	f32	4	min	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.min, v128.store
+legacy.relaxed	k_f32_4_max	f32	4	max	SIMD instruction or sequence	0	0	v128.load ×2, f32x4.max, v128.store
+legacy.relaxed	k_f32_4_mul_add	f32	4	mul_add	scalar libm calls	0	4	v128.load ×3, f32x4.extract_lane ×12, f32x4.splat, f32x4.replace_lane ×3, v128.store
+legacy.relaxed	k_f32_4_sum	f32	4	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle ×2, f32x4.add ×2, f32x4.extract_lane
+legacy.relaxed	k_f64_2_add	f64	2	add	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.add, v128.store
+legacy.relaxed	k_f64_2_sub	f64	2	sub	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.sub, v128.store
+legacy.relaxed	k_f64_2_mul	f64	2	mul	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.mul, v128.store
+legacy.relaxed	k_f64_2_div	f64	2	div	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.div, v128.store
+legacy.relaxed	k_f64_2_eq	f64	2	eq	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, i64x2.bitmask
+legacy.relaxed	k_f64_2_ne	f64	2	ne	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, i64x2.bitmask
+legacy.relaxed	k_f64_2_lt	f64	2	lt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.lt, i64x2.bitmask
+legacy.relaxed	k_f64_2_le	f64	2	le	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.le, i64x2.bitmask
+legacy.relaxed	k_f64_2_gt	f64	2	gt	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.gt, i64x2.bitmask
+legacy.relaxed	k_f64_2_ge	f64	2	ge	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ge, i64x2.bitmask
+legacy.relaxed	k_f64_2_any	f64	2	any	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.eq, v128.any_true
+legacy.relaxed	k_f64_2_all	f64	2	all	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.ne, v128.any_true
+legacy.relaxed	k_f64_2_splat	f64	2	splat	SIMD instruction or sequence	0	0	v128.load64_splat, v128.store
+legacy.relaxed	k_f64_2_getlane	f64	2	getlane	constant lane folded into scalar memory access	0	0	(none)
+legacy.relaxed	k_f64_2_setlane	f64	2	setlane	SIMD instruction or sequence	0	0	v128.load ×2, i8x16.shuffle, v128.store
+legacy.relaxed	k_f64_2_reverse	f64	2	reverse	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, v128.store
+legacy.relaxed	k_f64_2_select	f64	2	select	SIMD instruction or sequence	0	0	v128.load ×3, f64x2.lt, v128.bitselect, v128.store
+legacy.relaxed	k_f64_2_abs	f64	2	abs	SIMD instruction or sequence	0	0	v128.load, f64x2.abs, v128.store
+legacy.relaxed	k_f64_2_sqrt	f64	2	sqrt	SIMD instruction or sequence	0	0	v128.load, f64x2.sqrt, v128.store
+legacy.relaxed	k_f64_2_rsqrt_estimate	f64	2	rsqrt_estimate	SIMD instruction or sequence	0	0	v128.const, v128.load, f64x2.sqrt, f64x2.div, v128.store
+legacy.relaxed	k_f64_2_rsqrt_approx	f64	2	rsqrt_approx	scalar libm calls	0	12	v128.load, v128.const ×4, i64x2.shr_u, i64x2.sub, f64x2.neg ×2, f64x2.mul ×4, f64x2.extract_lane ×10, f64x2.splat ×4, f64x2.replace_lane ×4, f64x2.ge, f64x2.le, v128.and, i64x2.all_true, f64x2.sqrt, f64x2.div, v128.bitselect, v128.store
+legacy.relaxed	k_f64_2_min	f64	2	min	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.min, v128.store
+legacy.relaxed	k_f64_2_max	f64	2	max	SIMD instruction or sequence	0	0	v128.load ×2, f64x2.max, v128.store
+legacy.relaxed	k_f64_2_mul_add	f64	2	mul_add	scalar libm calls	0	2	v128.load ×3, f64x2.extract_lane ×6, f64x2.splat, f64x2.replace_lane, v128.store
+legacy.relaxed	k_f64_2_sum	f64	2	sum	SIMD instruction or sequence	0	0	v128.load, i8x16.shuffle, f64x2.add, f64x2.extract_lane
+legacy.relaxed	k_f32_8_add	f32	8	add	multiple v128 chunks	0	0	v128.load ×4, f32x4.add ×2, v128.store ×2
+legacy.relaxed	k_f32_16_add	f32	16	add	multiple v128 chunks	0	0	v128.load ×8, f32x4.add ×4, v128.store ×4
+legacy.relaxed	k_f64_4_add	f64	4	add	multiple v128 chunks	0	0	v128.load ×4, f64x2.add ×2, v128.store ×2
+legacy.relaxed	k_i32_8_add	i32	8	add	multiple v128 chunks	0	0	v128.load ×4, i32x4.add ×2, v128.store ×2

@@ -1,0 +1,105 @@
+{
+  "compiler_commit": "7e9dd989be91ec023deb23b873026dbfd92c3235",
+  "vxc_sha256": "70ef7f453adc9862bccc3c14f99a6434896a8674e383191e39165308a84933ad",
+  "toolchain": [
+    "22.1.8",
+    "Debian LLD 22.1.8",
+    "1.0.36",
+    "v24.19.0"
+  ],
+  "opcode_rows": 512,
+  "opcode_comparisons": 49240,
+  "expected_opcode_traps": 44,
+  "lane_and_shuffle_comparisons": 31920,
+  "public_kernels": {
+    "flat": {
+      "kernels": 209,
+      "lane_checks": 6976,
+      "failures": 0
+    },
+    "legacy": {
+      "kernels": 209,
+      "lane_checks": 6976,
+      "failures": 0
+    },
+    "flat.relaxed": {
+      "kernels": 209,
+      "lane_checks": 6976,
+      "failures": 0
+    },
+    "legacy.relaxed": {
+      "kernels": 209,
+      "lane_checks": 6976,
+      "failures": 0
+    }
+  },
+  "public_simd_opcode_union": 116,
+  "arithmetic_modules": 60,
+  "arithmetic_values": 31944,
+  "expected_arithmetic_aborts": 400,
+  "slices": {
+    "flat": {
+      "methods": 15,
+      "lanes_checked": 784,
+      "invalid_ranges_rejected": 75,
+      "imports": [
+        {
+          "module": "env",
+          "name": "vx_print_to_stderr",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "vx_print_str",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "vx_print_i32",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "abort",
+          "kind": "function"
+        }
+      ]
+    },
+    "legacy": {
+      "methods": 15,
+      "lanes_checked": 784,
+      "invalid_ranges_rejected": 75,
+      "imports": [
+        {
+          "module": "env",
+          "name": "vx_print_to_stderr",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "vx_print_str",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "vx_print_i32",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "vx_println",
+          "kind": "function"
+        },
+        {
+          "module": "env",
+          "name": "abort",
+          "kind": "function"
+        }
+      ]
+    }
+  },
+  "flat_spec_assertions_with_vx_calls": 23755,
+  "flat_spec_opcodes_with_vx_calls": 250,
+  "legacy_spec_assertions_with_vx_calls": 23755,
+  "legacy_spec_opcodes_with_vx_calls": 250
+}
