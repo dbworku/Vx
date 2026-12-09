@@ -17,9 +17,10 @@ for profile in ("strict", "relaxed"):
     for frontend in ("flat", "legacy"):
         mode = frontend + ("" if profile == "strict" else ".relaxed")
         asm = (out / (mode + ".asm")).read_text()
+        assert "<unknown>" not in asm, f"{mode} contains an undecoded instruction"
         blocks = dict(
             re.findall(
-                r"^[a-f0-9]+ <(k_\w+)>:\n(.*?)(?=^[a-f0-9]+ <|\Z)", asm, re.M | re.S
+                r"^[a-f0-9]+ func\[\d+\] <(k_\w+)>:\n(.*?)(?=^[a-f0-9]+ func\[|\Z)", asm, re.M | re.S
             )
         )
         assert len(blocks) == len(spec), (mode, len(blocks), len(spec))
@@ -35,7 +36,7 @@ for profile in ("strict", "relaxed"):
         for case in spec:
             name = case["name"]
             op = case["op"]
-            ops = re.findall(r"^\s*[a-f0-9]+:\s+([\w.]+)", blocks[name], re.M)
+            ops = re.findall(r"^\s*[a-f0-9]+:[^|\n]+\|[ \t]*([\w.]+)", blocks[name], re.M)
             bodies[mode][name] = ops
             tokens = [op for op in ops if re.match(r"^(v128|[if]\d+x\d+)\.", op)]
             counts = collections.Counter(tokens)

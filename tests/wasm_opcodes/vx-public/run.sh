@@ -18,7 +18,7 @@ for mode in flat legacy flat.relaxed legacy.relaxed; do
   # Only permit the scalar libm functions needed by the strict fused operation.
   wasm-ld --fatal-warnings --no-entry --allow-undefined-file=libm.txt "${symbols[@]/#/--export=}" "$prefix.o" -o "$prefix.wasm"
   wasm-validate "${validate[@]}" "$prefix.wasm"
-  llvm-objdump --no-show-raw-insn -d "$prefix.wasm" > "$prefix.asm"
+  wasm-objdump -d "$prefix.wasm" > "$prefix.asm"
   rm -f "$prefix.runtime.json"
   node check.mjs "$prefix.wasm" "$prefix.runtime.json" || [[ -s $prefix.runtime.json ]]
 done
