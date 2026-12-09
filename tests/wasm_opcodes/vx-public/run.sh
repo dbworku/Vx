@@ -23,7 +23,9 @@ for mode in flat legacy flat.relaxed legacy.relaxed; do
   node check.mjs "$prefix.wasm" "$prefix.runtime.json" || [[ -s $prefix.runtime.json ]]
 done
 for arch in aarch64 haswell; do
-  VX_NO_AST_FALLBACK=1 VX_SOLVER=z3 "$compiler" --host "$repo/tests/backend/pass/hosts/host_$arch.vx" --std-path "$repo/stdlib" -O3 -c public.vx -o "results/$arch.o" > "results/$arch.log" 2>&1
+  host="$repo/tests/backend/pass/hosts/host_aarch64.vx"
+  if [[ $arch == haswell ]]; then host="$here/host_haswell.vx"; fi
+  VX_NO_AST_FALLBACK=1 VX_SOLVER=z3 "$compiler" --host "$host" --std-path "$repo/stdlib" -O3 -c public.vx -o "results/$arch.o" > "results/$arch.log" 2>&1
   llvm-objdump -d --no-show-raw-insn --disassemble-symbols=k_f32_4_min,k_f32_4_mul_add,k_f32_4_rsqrt_estimate,k_u8_16_lookup,k_u64_2_gt "results/$arch.o" > "results/$arch.asm"
 done
 python3 gaps.py
