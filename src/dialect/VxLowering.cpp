@@ -8127,6 +8127,13 @@ static Value callCFunction(OpBuilder &b, Location loc,
   return call.getNumResults() ? call.getResult() : Value();
 }
 
+static bool isWasm32Host(ModuleOp module) {
+  auto triple = module->getAttrOfType<StringAttr>(
+      LLVM::LLVMDialect::getTargetTripleAttrName());
+  return triple &&
+         llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32;
+}
+
 // A host block of `bytes` at `align`. C11's `aligned_alloc` wants a size that
 // is a multiple of the alignment, so the size is rounded up for it.
 static Value allocateHostBlock(OpBuilder &b, Location loc, ModuleOp module,
@@ -8140,17 +8147,21 @@ static Value allocateHostBlock(OpBuilder &b, Location loc, ModuleOp module,
     Value one = b.create<arith::ConstantIntOp>(loc, i64, 1);
     Value allOnes = b.create<arith::ConstantIntOp>(loc, i64, -1);
     Value mask = b.create<arith::SubIOp>(loc, align, one);
-    Value rounded =
-        b.create<arith::AndIOp>(loc, b.create<arith::AddIOp>(loc, bytes, mask),
-                                b.create<arith::XOrIOp>(loc, mask, allOnes));
+    // Keep an overflowing round-up above UINT32_MAX until the checked
+    // allocator adapter sees it. Wrapping it to zero would allocate too little.
+    Value sum = isWasm32Host(module)
+                    ? LLVM::UAddSat::create(b, loc, bytes, mask).getResult()
+                    : arith::AddIOp::create(b, loc, bytes, mask).getResult();
+    Value rounded = b.create<arith::AndIOp>(
+        loc, sum, b.create<arith::XOrIOp>(loc, mask, allOnes));
     return callCFunction(b, loc,
                          LLVM::lookupOrCreateAlignedAllocFn(b, module, i64),
                          {align, rounded});
   };
   APInt known;
   if (matchPattern(align, m_ConstantInt(&known)))
-    return known.getSExtValue() <= kMallocAlign ? withMalloc(b, loc)
-                                                : withAlignedAlloc(b, loc);
+    return known.ule(kMallocAlign) ? withMalloc(b, loc)
+                                   : withAlignedAlloc(b, loc);
   Value limit = b.create<arith::ConstantIntOp>(loc, i64, kMallocAlign);
   Value small =
       b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule, align, limit);
@@ -8216,8 +8227,8 @@ static LogicalResult lowerHeapOps(ModuleOp module) {
       APInt known;
       Value result;
       if (matchPattern(grow.getAlign(), m_ConstantInt(&known))) {
-        result = known.getSExtValue() <= kMallocAlign ? withRealloc(b, loc)
-                                                      : withCopy(b, loc);
+        result =
+            known.ule(kMallocAlign) ? withRealloc(b, loc) : withCopy(b, loc);
       } else {
         Value limit = b.create<arith::ConstantIntOp>(loc, i64, kMallocAlign);
         Value small = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule,
@@ -15957,7 +15968,7 @@ struct CheckTensorAllocsPass
     return Dim{std::nullopt, v64};
   }
 
-  static void checkAlloc(Operation *op) {
+  static void checkAlloc(Operation *op, bool wasm32) {
     MemRefType ty;
     ValueRange dynSizes;
     uint64_t align = 0;
@@ -16051,6 +16062,19 @@ struct CheckTensorAllocsPass
         prodConst = std::nullopt;
         return;
       }
+      // Wasm has no high-half i64 multiply. Checking the divisor keeps this
+      // freestanding instead of introducing compiler-rt's __multi3.
+      if (wasm32) {
+        Value divisor = b.create<arith::MaxUIOp>(loc, factorDyn, constI64(1));
+        Value limit =
+            b.create<arith::DivUIOp>(loc, constI64(kMaxBytes), divisor);
+        Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule,
+                                           prodDyn, limit);
+        b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
+        if (needValue)
+          prodDyn = b.create<arith::MulIOp>(loc, prodDyn, factorDyn);
+        return;
+      }
       auto mul = b.create<arith::MulUIExtendedOp>(loc, prodDyn, factorDyn);
       Value hiZero = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq,
                                              mul.getHigh(), zero64());
@@ -16099,8 +16123,14 @@ struct CheckTensorAllocsPass
           !isInsideMetalSpawn(op))
         ops.push_back(op);
     });
-    for (Operation *op : ops)
-      checkAlloc(op);
+    bool wasm32 = isWasm32Host(getOperation());
+    for (Operation *op : ops) {
+      auto spawn = op->getParentOfType<vx::SpawnOp>();
+      bool onDevice =
+          op->getParentOfType<gpu::GPUModuleOp>() ||
+          (spawn && pipelineOfKernel(spawn) != DevicePipeline::None);
+      checkAlloc(op, wasm32 && !onDevice);
+    }
   }
 };
 
@@ -16130,9 +16160,75 @@ struct CheckHeapAllocsPass
   static constexpr const char *kMessage =
       "tensor allocation failed: out of memory";
 
+  // finalize-memref-to-llvm computes byte sizes with a GEP from null. On
+  // Wasm32 that GEP wraps at 4 GiB before malloc sees the 64-bit Vx size.
+  // Check the element count before lowering, using LLVM's actual padded
+  // element size (including vector, struct and descriptor layout).
+  static LogicalResult checkWasmSize(memref::AllocOp alloc,
+                                     LLVMTypeConverter &converter,
+                                     LLVM::TypeToLLVMIRTranslator &types,
+                                     const llvm::DataLayout &layout) {
+    MemRefType ty = alloc.getType();
+    if (llvm::is_contained(ty.getShape(), 0))
+      return success();
+    Type elem = converter.convertType(ty.getElementType());
+    llvm::Type *lowered = elem ? types.translateType(elem) : nullptr;
+    if (!lowered || !lowered->isSized())
+      return alloc.emitOpError(
+          "cannot determine the allocation's element size");
+    llvm::TypeSize size = layout.getTypeAllocSize(lowered);
+    if (size.isScalable())
+      return alloc.emitOpError(
+          "cannot allocate scalable vector elements on Wasm32");
+    if (!size.getFixedValue())
+      return success();
+    // Divide the limit by constant factors instead of multiplying the
+    // factors. A large static shape cannot overflow the compiler's arithmetic.
+    uint64_t limit = UINT32_MAX / size.getFixedValue();
+    for (int64_t dim : ty.getShape())
+      if (!ShapedType::isDynamic(dim))
+        limit /= dim;
+    OpBuilder b(alloc);
+    Location loc = alloc.getLoc();
+    constexpr const char *message =
+        "tensor allocation exceeds the Wasm32 address space";
+    auto dims = alloc.getDynamicSizes();
+    if (dims.empty()) {
+      if (limit == 0)
+        CheckTensorAllocsPass::emitFalseAssert(b, loc, message);
+      return success();
+    }
+    // Divide the remaining budget by each nonzero extent. This also works
+    // when the full element count would overflow i64. A zero extent anywhere
+    // makes the allocation empty.
+    Value budget = arith::ConstantIntOp::create(b, loc, b.getI64Type(), limit);
+    Value empty;
+    if (dims.size() > 1) {
+      Value one = arith::ConstantIntOp::create(b, loc, b.getI64Type(), 1);
+      Value zero = arith::ConstantIntOp::create(b, loc, b.getI64Type(), 0);
+      for (Value dim : dims.drop_back()) {
+        Value n = arith::IndexCastUIOp::create(b, loc, b.getI64Type(), dim);
+        Value isZero =
+            arith::CmpIOp::create(b, loc, arith::CmpIPredicate::eq, n, zero);
+        empty = empty ? arith::OrIOp::create(b, loc, empty, isZero).getResult()
+                      : isZero;
+        Value divisor = arith::MaxUIOp::create(b, loc, n, one);
+        budget = arith::DivUIOp::create(b, loc, budget, divisor);
+      }
+    }
+    Value last =
+        arith::IndexCastUIOp::create(b, loc, b.getI64Type(), dims.back());
+    Value fits =
+        arith::CmpIOp::create(b, loc, arith::CmpIPredicate::ule, last, budget);
+    if (empty)
+      fits = arith::OrIOp::create(b, loc, empty, fits);
+    cf::AssertOp::create(b, loc, fits, message);
+    return success();
+  }
+
   static void check(memref::AllocOp alloc) {
     MemRefType ty = alloc.getType();
-    if (ty.hasStaticShape() && ty.getNumElements() == 0)
+    if (llvm::is_contained(ty.getShape(), 0))
       return;
     OpBuilder b(alloc->getContext());
     b.setInsertionPointAfter(alloc);
@@ -16155,6 +16251,21 @@ struct CheckHeapAllocsPass
       if (op->getParentOfType<gpu::GPUModuleOp>() == nullptr)
         allocs.push_back(op);
     });
+    if (!allocs.empty() && isWasm32Host(getOperation())) {
+      auto attr = getOperation()->getAttrOfType<StringAttr>("llvm.data_layout");
+      if (!attr) {
+        getOperation().emitError(
+            "the Wasm32 allocation check requires the target's data layout");
+        return signalPassFailure();
+      }
+      llvm::DataLayout layout(attr.getValue());
+      llvm::LLVMContext ctx;
+      LLVM::TypeToLLVMIRTranslator types(ctx);
+      LLVMTypeConverter converter(&getContext());
+      for (auto alloc : allocs)
+        if (failed(checkWasmSize(alloc, converter, types, layout)))
+          return signalPassFailure();
+    }
     for (memref::AllocOp alloc : allocs)
       check(alloc);
   }
@@ -16444,14 +16555,17 @@ struct LibcExternsToLLVMPass
       if (!uses)
         continue;
       SmallVector<func::CallOp> calls;
-      bool onlyCalls = true;
+      SmallVector<func::ConstantOp> addresses;
+      bool convertibleUses = true;
       for (const SymbolTable::SymbolUse &use : *uses) {
         if (auto call = dyn_cast<func::CallOp>(use.getUser()))
           calls.push_back(call);
-        else
-          onlyCalls = false;
+        else if (auto address = dyn_cast<func::ConstantOp>(use.getUser()))
+          addresses.push_back(address);
+        else if (!isa<LLVM::AddressOfOp>(use.getUser()))
+          convertibleUses = false;
       }
-      if (!onlyCalls)
+      if (!convertibleUses)
         continue;
       OpBuilder b(decl);
       auto fn = LLVM::LLVMFuncOp::create(b, decl.getLoc(), name, type);
@@ -16461,6 +16575,14 @@ struct LibcExternsToLLVMPass
             LLVM::CallOp::create(b, call.getLoc(), fn, call.getOperands());
         call.replaceAllUsesWith(replacement->getResults());
         call.erase();
+      }
+      for (func::ConstantOp address : addresses) {
+        b.setInsertionPoint(address);
+        Value ptr = LLVM::AddressOfOp::create(b, address.getLoc(), fn);
+        auto cast = UnrealizedConversionCastOp::create(b, address.getLoc(),
+                                                       address.getType(), ptr);
+        address.replaceAllUsesWith(cast.getResult(0));
+        address.erase();
       }
       decl.erase();
       changed = true;
@@ -16521,12 +16643,13 @@ struct LowerHostAssertsPass
     Type none = LLVM::LLVMVoidType::get(ctx);
     // A program can define its own `write`. Then the message goes through the
     // runtime's `vx_stderr_write`.
+    Type cSize = isWasm32Host(module) ? i32 : i64;
     Operation *named = module.lookupSymbol("write");
     auto declared = dyn_cast_or_null<LLVM::LLVMFuncOp>(named);
     const bool libc =
         !named || (declared && declared.isExternal() &&
                    declared.getFunctionType() ==
-                       LLVM::LLVMFunctionType::get(i64, {i32, ptr, i64}));
+                       LLVM::LLVMFunctionType::get(cSize, {i32, ptr, cSize}));
     // A program can define its own `abort` too. Then a failed assert traps.
     Operation *namedAbort = module.lookupSymbol("abort");
     auto declaredAbort = dyn_cast_or_null<LLVM::LLVMFuncOp>(namedAbort);
@@ -16590,11 +16713,12 @@ struct LowerHostAssertsPass
         Value text = LLVM::createGlobalString(
             loc, b, ("__vx_assert_msg_" + llvm::Twine(count++)).str(), message,
             LLVM::Linkage::Internal);
+        Type sizeType = libc ? cSize : i64;
         Value size = LLVM::ConstantOp::create(
-            b, loc, i64, b.getI64IntegerAttr(message.size()));
+            b, loc, sizeType, b.getIntegerAttr(sizeType, message.size()));
         if (libc) {
-          auto write =
-              LLVM::lookupOrCreateFn(b, module, "write", {i32, ptr, i64}, i64);
+          auto write = LLVM::lookupOrCreateFn(b, module, "write",
+                                              {i32, ptr, cSize}, cSize);
           assert(succeeded(write) && "libc's write has one declaration");
           Value stderrFd =
               LLVM::ConstantOp::create(b, loc, i32, b.getI32IntegerAttr(2));
@@ -16670,6 +16794,10 @@ struct HideProgramSymbolsPass
         return;
       }
       if (func->removeAttr("vx.pub"))
+        return;
+      // LLVM requires default visibility for locally linked definitions.
+      if (func.getLinkage() == LLVM::Linkage::Internal ||
+          func.getLinkage() == LLVM::Linkage::Private)
         return;
       func.setVisibility_(LLVM::Visibility::Hidden);
       func.setDsoLocal(true);

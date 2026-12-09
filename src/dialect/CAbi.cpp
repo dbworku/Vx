@@ -215,6 +215,60 @@ struct Param {
   Plan plan;
 };
 
+// Vx's allocator declarations accept a 64-bit size even where C size_t is
+// 32-bit. Keep a Vx-callable function for indirect calls as well as direct
+// calls from the heap, task and memref lowerings. LLVM inlines the check.
+LogicalResult adaptWasmAllocator(ModuleOp module, StringRef name,
+                                 LLVM::LLVMFunctionType vxType) {
+  auto fn = module.lookupSymbol<LLVM::LLVMFuncOp>(name);
+  if (!fn || !fn.isExternal() || fn.getFunctionType() != vxType)
+    return success();
+
+  Location loc = fn.getLoc();
+  OpBuilder b(fn);
+  SymbolTable symbols(module);
+  auto wrapper = LLVM::LLVMFuncOp::create(b, loc, ("__vx_wasm_" + name).str(),
+                                          vxType, LLVM::Linkage::Internal);
+  StringAttr wrapperName = symbols.insert(wrapper);
+  if (failed(SymbolTable::replaceAllSymbolUses(fn, wrapperName, module)))
+    return fn.emitError("cannot adapt all uses of this allocator to Wasm32");
+  wrapper.setAlwaysInline(true);
+  SmallVector<Type> params(vxType.getParams());
+  for (Type &param : params)
+    if (param.isInteger(64))
+      param = b.getI32Type();
+  fn.setFunctionType(
+      LLVM::LLVMFunctionType::get(vxType.getReturnType(), params));
+
+  Block *entry = wrapper.addEntryBlock(b);
+  Block *call = b.createBlock(&wrapper.getBody());
+  Block *overflow = b.createBlock(&wrapper.getBody());
+  b.setInsertionPointToEnd(entry);
+  Value limit =
+      LLVM::ConstantOp::create(b, loc, b.getI64IntegerAttr(UINT32_MAX));
+  Value fits;
+  SmallVector<Value> args;
+  for (Value arg : entry->getArguments()) {
+    if (arg.getType().isInteger(64)) {
+      Value inRange =
+          LLVM::ICmpOp::create(b, loc, LLVM::ICmpPredicate::ule, arg, limit);
+      fits = fits ? LLVM::AndOp::create(b, loc, fits, inRange).getResult()
+                  : inRange;
+      arg = LLVM::TruncOp::create(b, loc, b.getI32Type(), arg);
+    }
+    args.push_back(arg);
+  }
+  LLVM::CondBrOp::create(b, loc, fits, call, ValueRange{}, overflow,
+                         ValueRange{});
+  b.setInsertionPointToEnd(overflow);
+  Value null = LLVM::ZeroOp::create(b, loc, vxType.getReturnType());
+  LLVM::ReturnOp::create(b, loc, null);
+  b.setInsertionPointToEnd(call);
+  auto result = LLVM::CallOp::create(b, loc, fn, args);
+  LLVM::ReturnOp::create(b, loc, result.getResults());
+  return success();
+}
+
 struct CAbiPass : public PassWrapper<CAbiPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(CAbiPass)
 
@@ -545,6 +599,18 @@ struct CAbiPass : public PassWrapper<CAbiPass, OperationPass<ModuleOp>> {
     auto named = module->getAttrOfType<StringAttr>(
         LLVM::LLVMDialect::getTargetTripleAttrName());
     triple = llvm::Triple(named ? named.str() : llvm::sys::getProcessTriple());
+    if (triple.getArch() == llvm::Triple::wasm32) {
+      auto ptr = LLVM::LLVMPointerType::get(&getContext());
+      auto size = IntegerType::get(&getContext(), 64);
+      auto oneSize = LLVM::LLVMFunctionType::get(ptr, {size});
+      auto twoSizes = LLVM::LLVMFunctionType::get(ptr, {size, size});
+      auto resize = LLVM::LLVMFunctionType::get(ptr, {ptr, size});
+      if (failed(adaptWasmAllocator(module, "malloc", oneSize)) ||
+          failed(adaptWasmAllocator(module, "calloc", twoSizes)) ||
+          failed(adaptWasmAllocator(module, "aligned_alloc", twoSizes)) ||
+          failed(adaptWasmAllocator(module, "realloc", resize)))
+        return signalPassFailure();
+    }
     if (triple.getArch() == llvm::Triple::aarch64 && !triple.isOSDarwin())
       for (auto func : module.getOps<LLVM::LLVMFuncOp>())
         dropWidening(func);
