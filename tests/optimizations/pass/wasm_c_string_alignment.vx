@@ -1,0 +1,9 @@
+// The first load rounds a C string address down to a 64-byte boundary.
+// LLVM checks that the operation works with the 32-bit address in Wasm.
+// RUN: vxc %s --host fleet/host-wasm32-simd128.vx -j2 --emit-llvm | mlir-translate --mlir-to-llvmir -o /dev/null
+
+import core::ptr;
+
+pub extern fn length(s : *const i8) -> usize {
+  return unsafe { c_str_length(s) };
+}
