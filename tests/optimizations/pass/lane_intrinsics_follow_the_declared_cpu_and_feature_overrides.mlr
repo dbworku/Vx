@@ -1,0 +1,53 @@
+// The same byte lookup must work when cross compiling from any build machine.
+// A declared triple uses its baseline; a CPU adds defaults; explicit features
+// can enable or disable them. LLVM applies feature overrides in order.
+//
+// RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu"/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=GENERIC
+// RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu", vx.cpu_features = ["+avx2"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=PSHUFB
+// RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu", vx.cpu = "haswell", vx.cpu_features = ["-ssse3"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=GENERIC
+// RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu", vx.cpu_features = ["-sse"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefixes=GENERIC,EXACT
+// RUN: sed 's/PROFILE/llvm.target_triple = "aarch64-unknown-linux-gnu", vx.cpu_features = ["-neon"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefixes=GENERIC,EXACT
+// RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu = "bleeding-edge"/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=SWIZZLE
+// RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu = "bleeding-edge", vx.cpu_features = ["+simd128","-simd128"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=GENERIC
+// RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["-simd128","+simd128"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=SWIZZLE
+
+module attributes {PROFILE} {
+  // GENERIC-LABEL: func.func @lookup
+  // GENERIC: llvm.extractelement
+  // GENERIC: llvm.select
+  // PSHUFB-LABEL: func.func @lookup
+  // PSHUFB: llvm.call_intrinsic "llvm.x86.ssse3.pshuf.b.128"
+  // SWIZZLE-LABEL: func.func @lookup
+  // SWIZZLE: llvm.call_intrinsic "llvm.wasm.swizzle"
+  func.func @lookup(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %table, %indices : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+
+  // Masked nibble lookups stay in portable IR so LLVM can simplify constant
+  // tables. Wasm SIMD128 has an explicit swizzle for dynamic lane indices.
+  // GENERIC-LABEL: func.func @wrap
+  // GENERIC: vector.extract
+  // GENERIC-NOT: llvm.call_intrinsic
+  // GENERIC: return
+  // PSHUFB-LABEL: func.func @wrap
+  // PSHUFB: vector.extract
+  // PSHUFB-NOT: llvm.call_intrinsic
+  // PSHUFB: return
+  // SWIZZLE-LABEL: func.func @wrap
+  // SWIZZLE: llvm.mlir.constant(dense<15> : vector<16xi8>)
+  // SWIZZLE-NEXT: {{.*}}llvm.and
+  // SWIZZLE-NEXT: {{.*}}llvm.call_intrinsic "llvm.wasm.swizzle"
+  func.func @wrap(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %table, %indices {low_nibble} : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+
+  // EXACT-LABEL: func.func @rsqrt
+  // EXACT: llvm.intr.sqrt
+  // EXACT-NEXT: {{.*}}llvm.fdiv
+  func.func @rsqrt(%x: vector<4xf32>) -> vector<4xf32> {
+    %r = vx.rsqrt_estimate %x : vector<4xf32>
+    return %r : vector<4xf32>
+  }
+}

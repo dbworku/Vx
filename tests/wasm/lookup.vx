@@ -1,0 +1,35 @@
+// lookup-LABEL: <lookup>:
+// lookup-COUNT-2: v128.load{{[[:space:]]}}
+// lookup: v128.and
+// lookup: i8x16.swizzle
+// lookup: v128.store{{[[:space:]]}}
+// lookup_or_zero-LABEL: <lookup_or_zero>:
+// lookup_or_zero-COUNT-2: v128.load{{[[:space:]]}}
+// lookup_or_zero: v128.and
+// lookup_or_zero: i8x16.swizzle
+// lookup_or_zero: v128.store{{[[:space:]]}}
+// match_mask-LABEL: <match_mask>:
+// match_mask: v128.load{{[[:space:]]}}
+// match_mask: i8x16.eq
+// match_mask: i8x16.bitmask
+// Each pointer addresses a complete, aligned 16-byte vector in linear memory.
+import core::simd;
+
+pub extern fn lookup(table : *const <16 x u8>, indices : *const <16 x u8>,
+  out : *mut <16 x u8>) -> void {
+  let t = unsafe { *table };
+  let i = unsafe { *indices };
+  unsafe { *out = t.lookup(i); }
+}
+
+pub extern fn lookup_or_zero(table : *const <16 x u8>, indices : *const <16 x u8>,
+  out : *mut <16 x u8>) -> void {
+  let t = unsafe { *table };
+  let i = unsafe { *indices };
+  unsafe { *out = t.lookup_or_zero(i); }
+}
+
+pub extern fn match_mask(input : *const <16 x u8>, needle : u8) -> u64 {
+  let bytes = unsafe { *input };
+  return (bytes == splat(needle)).to_bitmask();
+}

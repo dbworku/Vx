@@ -49,3 +49,30 @@ module attributes {llvm.target_triple = "riscv64-unknown-linux-gnu"} {
     return %r : vector<16xi8>
   }
 }
+
+// -----
+
+// CHECK-LABEL: func.func @look_on_wasm_simd128
+// CHECK-SAME: (%[[T:.*]]: vector<16xi8>, %[[I:.*]]: vector<16xi8>)
+// CHECK: %[[MASK:.*]] = llvm.mlir.constant(dense<-113> : vector<16xi8>)
+// CHECK-NEXT: %[[LOW:.*]] = llvm.and %[[I]], %[[MASK]]
+// CHECK-NEXT: %[[R:.*]] = llvm.call_intrinsic "llvm.wasm.swizzle"(%[[T]], %[[LOW]])
+// CHECK-NEXT: return %[[R]]
+module attributes {llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["simd128"]} {
+  func.func @look_on_wasm_simd128(%t: vector<16xi8>, %i: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %t, %i : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+}
+
+// -----
+
+// CHECK-LABEL: func.func @look_on_wasm_baseline
+// CHECK: llvm.extractelement
+// CHECK: llvm.select
+module attributes {llvm.target_triple = "wasm32-unknown-unknown"} {
+  func.func @look_on_wasm_baseline(%t: vector<16xi8>, %i: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %t, %i : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+}
