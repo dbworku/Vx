@@ -218,15 +218,15 @@ struct Param {
 // Vx's allocator declarations accept a 64-bit size even where C size_t is
 // 32-bit. Keep a Vx-callable function for indirect calls as well as direct
 // calls from the heap, task and memref lowerings. LLVM inlines the check.
-LogicalResult adaptWasmAllocator(ModuleOp module, StringRef name,
+LogicalResult adaptWasmAllocator(ModuleOp module, SymbolTable &symbols,
+                                 StringRef name,
                                  LLVM::LLVMFunctionType vxType) {
-  auto fn = module.lookupSymbol<LLVM::LLVMFuncOp>(name);
+  auto fn = symbols.lookup<LLVM::LLVMFuncOp>(name);
   if (!fn || !fn.isExternal() || fn.getFunctionType() != vxType)
     return success();
 
   Location loc = fn.getLoc();
   OpBuilder b(fn);
-  SymbolTable symbols(module);
   auto wrapper = LLVM::LLVMFuncOp::create(b, loc, ("__vx_wasm_" + name).str(),
                                           vxType, LLVM::Linkage::Internal);
   StringAttr wrapperName = symbols.insert(wrapper);
@@ -600,15 +600,17 @@ struct CAbiPass : public PassWrapper<CAbiPass, OperationPass<ModuleOp>> {
         LLVM::LLVMDialect::getTargetTripleAttrName());
     triple = llvm::Triple(named ? named.str() : llvm::sys::getProcessTriple());
     if (triple.getArch() == llvm::Triple::wasm32) {
+      SymbolTable symbols(module);
       auto ptr = LLVM::LLVMPointerType::get(&getContext());
       auto size = IntegerType::get(&getContext(), 64);
       auto oneSize = LLVM::LLVMFunctionType::get(ptr, {size});
       auto twoSizes = LLVM::LLVMFunctionType::get(ptr, {size, size});
       auto resize = LLVM::LLVMFunctionType::get(ptr, {ptr, size});
-      if (failed(adaptWasmAllocator(module, "malloc", oneSize)) ||
-          failed(adaptWasmAllocator(module, "calloc", twoSizes)) ||
-          failed(adaptWasmAllocator(module, "aligned_alloc", twoSizes)) ||
-          failed(adaptWasmAllocator(module, "realloc", resize)))
+      if (failed(adaptWasmAllocator(module, symbols, "malloc", oneSize)) ||
+          failed(adaptWasmAllocator(module, symbols, "calloc", twoSizes)) ||
+          failed(
+              adaptWasmAllocator(module, symbols, "aligned_alloc", twoSizes)) ||
+          failed(adaptWasmAllocator(module, symbols, "realloc", resize)))
         return signalPassFailure();
     }
     if (triple.getArch() == llvm::Triple::aarch64 && !triple.isOSDarwin())

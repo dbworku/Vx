@@ -2,7 +2,7 @@
 // RUN: vxc %s -O3 --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GENERIC
 // RUN: env VX_NO_AST_FALLBACK=1 vxc %s -O3 --host fleet/host-wasm32-simd128.vx -c -o %t.flat.o
 // RUN: vxc %s --legacy-codegen -O3 --host fleet/host-wasm32-simd128.vx -c -o %t.legacy.o
-// RUN: if command -v node >/dev/null && command -v wasm-ld >/dev/null; then node tests/wasm/narrow_float_negation.mjs %t.flat.o %t.legacy.o; else test "${GITHUB_ACTIONS:-false}" != true; fi
+// RUN: if command -v node >/dev/null && command -v wasm-ld >/dev/null && command -v llvm-objdump >/dev/null; then node tests/wasm/narrow_float_negation.mjs %t.flat.o %t.legacy.o; else test "${GITHUB_ACTIONS:-false}" != true; fi
 // GENERIC-DAG: fneg <8 x half>
 // GENERIC-DAG: fneg <8 x bfloat>
 

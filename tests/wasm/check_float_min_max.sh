@@ -3,7 +3,7 @@ set -euo pipefail
 compiler=$1
 source_file=$2
 out=$3
-for tool in wasm-ld node; do
+for tool in wasm-ld llvm-objdump node; do
   if ! command -v "$tool" >/dev/null; then
     echo "Cannot run Wasm float min/max test: missing $tool" >&2
     if [[ ${GITHUB_ACTIONS:-false} == true ]]; then exit 1; fi

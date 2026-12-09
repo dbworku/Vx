@@ -15047,6 +15047,7 @@ struct ConvertVxToLLVMPass
       if (host.has("simd128") || host.has("relaxed-simd")) {
         auto onHost = [module](Operation *op) {
           return !op->getParentOfType<gpu::LaunchOp>() &&
+                 !op->getParentOfType<gpu::GPUModuleOp>() &&
                  op->getParentOfType<ModuleOp>() == module;
         };
         target.addDynamicallyLegalOp<arith::CmpIOp>([onHost](arith::CmpIOp op) {
@@ -16423,9 +16424,13 @@ struct CheckHeapAllocsPass
           "cannot allocate scalable vector elements on Wasm32");
     if (!size.getFixedValue())
       return success();
-    // Divide the limit by constant factors instead of multiplying the
-    // factors. A large static shape cannot overflow the compiler's arithmetic.
-    uint64_t limit = UINT32_MAX / size.getFixedValue();
+    // Reserve alignment padding so finalize-memref-to-llvm cannot wrap 32-bit
+    // pointer math, and divide by constant extents to avoid compiler overflow.
+    auto rawAlign = alloc.getAlignment();
+    uint64_t align =
+        rawAlign && *rawAlign > 0 ? static_cast<uint64_t>(*rawAlign) : 0;
+    uint64_t maxBytes = align <= UINT32_MAX ? UINT32_MAX - align : 0;
+    uint64_t limit = maxBytes / size.getFixedValue();
     for (int64_t dim : ty.getShape())
       if (!ShapedType::isDynamic(dim))
         limit /= dim;
@@ -16439,16 +16444,16 @@ struct CheckHeapAllocsPass
         CheckTensorAllocsPass::emitFalseAssert(b, loc, message);
       return success();
     }
-    // Divide the remaining budget by each nonzero extent. This also works
-    // when the full element count would overflow i64. A zero extent anywhere
-    // makes the allocation empty.
-    Value budget = arith::ConstantIntOp::create(b, loc, b.getI64Type(), limit);
+    // Divide the remaining budget by each nonzero extent so even products that
+    // overflow i64 stay exact. Any zero extent makes the allocation empty.
+    Type i64 = b.getI64Type();
+    Value budget = arith::ConstantIntOp::create(b, loc, i64, limit);
     Value empty;
     if (dims.size() > 1) {
-      Value one = arith::ConstantIntOp::create(b, loc, b.getI64Type(), 1);
-      Value zero = arith::ConstantIntOp::create(b, loc, b.getI64Type(), 0);
+      Value one = arith::ConstantIntOp::create(b, loc, i64, 1);
+      Value zero = arith::ConstantIntOp::create(b, loc, i64, 0);
       for (Value dim : dims.drop_back()) {
-        Value n = arith::IndexCastUIOp::create(b, loc, b.getI64Type(), dim);
+        Value n = arith::IndexCastUIOp::create(b, loc, i64, dim);
         Value isZero =
             arith::CmpIOp::create(b, loc, arith::CmpIPredicate::eq, n, zero);
         empty = empty ? arith::OrIOp::create(b, loc, empty, isZero).getResult()
@@ -16457,8 +16462,7 @@ struct CheckHeapAllocsPass
         budget = arith::DivUIOp::create(b, loc, budget, divisor);
       }
     }
-    Value last =
-        arith::IndexCastUIOp::create(b, loc, b.getI64Type(), dims.back());
+    Value last = arith::IndexCastUIOp::create(b, loc, i64, dims.back());
     Value fits =
         arith::CmpIOp::create(b, loc, arith::CmpIPredicate::ule, last, budget);
     if (empty)

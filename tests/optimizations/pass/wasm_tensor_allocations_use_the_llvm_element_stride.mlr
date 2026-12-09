@@ -23,6 +23,17 @@ module attributes {llvm.target_triple = "wasm32-unknown-unknown", llvm.data_layo
     return %a : memref<?xmemref<?xi32>>
   }
 
+  // Reserve explicit alignment padding before 32-bit pointer math can wrap.
+  // CHECK-LABEL: func.func @aligned_bytes
+  // CHECK: %[[A:.*]] = arith.constant 4294967231 : i64
+  // CHECK: %[[AFITS:.*]] = arith.cmpi ule, {{.*}}, %[[A]] : i64
+  // CHECK: cf.assert %[[AFITS]], "{{.*}}Wasm32{{.*}}"
+  // CHECK: memref.alloc
+  func.func @aligned_bytes(%n: index) -> memref<?xi8> {
+    %a = memref.alloc(%n) {alignment = 64 : i64} : memref<?xi8>
+    return %a : memref<?xi8>
+  }
+
   // CHECK-LABEL: func.func @empty
   // CHECK-NOT: Wasm32
   // CHECK: memref.alloc
