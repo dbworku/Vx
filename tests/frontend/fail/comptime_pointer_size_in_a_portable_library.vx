@@ -1,7 +1,10 @@
 // RUN: not vxc %s --emit-interface -o %t.vxlib 2>&1 | FileCheck %s
+// RUN: vxc %s -j2 --host fleet/host-wasm32-simd128.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=WASM
+// WASM-LABEL: @add_pointer_size(
+// WASM: add i64 {{.*}}, 4
 // CHECK: a portable .vxlib has no pointer size until a program selects its target
 
-pub fn add_pointer_size(n : i64) -> i64 {
+pub extern fn add_pointer_size(n : i64) -> i64 {
   let bytes = comptime { sizeof<*const i32>() };
   return n + bytes;
 }
