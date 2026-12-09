@@ -12,8 +12,8 @@ for t,base in [('u8',16),('i32',4),('i64',2),('f32',4),('f64',2)]:
 }}''');rows.append(dict(name=name,t=t,n=lanes))
 source=here/'slices.vx';source.write_text('import core::slice;\n\n'+'\n\n'.join(functions)+'\n');(d/'cases.json').write_text(json.dumps(rows,indent=2)+'\n')
 for mode,flags in [('flat',[]),('legacy',['--legacy-codegen'])]:
-    vxc=os.environ.get('VXC','/workspace/Vx-abi/target/debug/vxc');repo=Path(os.environ.get('VX_REPO','/workspace/Vx-combined-opcodes'))
-    obj=d/(mode+'.o');wasm=d/(mode+'.wasm');p=subprocess.run([vxc,*flags,'-O3','--host',repo/'fleet/host-wasm32-simd128.vx','-c',source,'-o',obj],capture_output=True,text=True,env={**os.environ,'VX_NO_AST_FALLBACK':'1','VX_SOLVER':'z3'});(d/(mode+'.log')).write_text(p.stdout+p.stderr);p.check_returncode()
+    vxc=os.environ.get('VXC','vxc');repo=Path(os.environ['VX_REPO'])
+    obj=d/(mode+'.o');wasm=d/(mode+'.wasm');p=subprocess.run([vxc,*flags,'-O3','--host',repo/'fleet/host-wasm32-simd128.vx','--std-path',repo/'stdlib','-c',source,'-o',obj],capture_output=True,text=True,env={**os.environ,'VX_NO_AST_FALLBACK':'1','VX_SOLVER':'z3'});(d/(mode+'.log')).write_text(p.stdout+p.stderr);p.check_returncode()
     subprocess.run(['wasm-ld','--no-entry','--fatal-warnings','--allow-undefined-file='+str(here/'slice-runtime.txt'),*[f"--export={r['name']}" for r in rows],obj,'-o',wasm],check=True)
     subprocess.run(['wasm-validate',wasm],check=True)
     asm=subprocess.check_output(['llvm-objdump','-d','--no-show-raw-insn',wasm],text=True);(d/(mode+'.asm')).write_text(asm)
