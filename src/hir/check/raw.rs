@@ -455,6 +455,7 @@ impl<'a> TypeChecker<'a> {
                 op: b.op.clone(),
                 rhs: Box::new(self.fold_raw_extent(&b.rhs)),
                 span: b.span,
+                unsigned_vector: b.unsigned_vector,
                 operand_ty: b.operand_ty.clone(),
             }),
             Expr::RelationalOp(r) => Expr::RelationalOp(RelationalOpExpr {
@@ -1750,6 +1751,7 @@ pub(crate) fn substitute_field(
             op: b.op.clone(),
             rhs: sub(&b.rhs),
             span: b.span,
+            unsigned_vector: b.unsigned_vector,
             operand_ty: b.operand_ty.clone(),
         }),
         Expr::RelationalOp(r) => Expr::RelationalOp(RelationalOpExpr {

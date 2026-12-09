@@ -64,6 +64,7 @@ impl<'a> Parser<'a> {
                 op,
                 rhs,
                 span,
+                unsigned_vector: false,
                 operand_ty: None,
             }))
         } else {

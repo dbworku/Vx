@@ -619,6 +619,7 @@ impl<'a> TypeChecker<'a> {
                 op,
                 rhs,
                 span,
+                unsigned_vector,
                 operand_ty,
             }) => {
                 let lhs_untyped_lit = crate::hir::expr::is_untyped_numeric_literal(lhs);
@@ -642,6 +643,7 @@ impl<'a> TypeChecker<'a> {
                         lhs_ty = self.check_expr_expecting(lhs, Some(rhs_ty.clone()), consume);
                     }
                 }
+                *unsigned_vector = matches!(&lhs_ty, Type::Simd(e, _) if e.is_unsigned_int());
                 // Recorded for code generation: `/`, `%` and `>>` need the sign, and an
                 // MLIR integer does not carry one.
                 if let Type::Scalar(e) = &lhs_ty {

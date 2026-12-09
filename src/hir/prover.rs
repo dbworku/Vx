@@ -1274,6 +1274,7 @@ pub fn substitute_names(
             op: b.op.clone(),
             rhs: sub(&b.rhs),
             span: b.span,
+            unsigned_vector: b.unsigned_vector,
             operand_ty: b.operand_ty.clone(),
         }),
         Expr::RelationalOp(r) => Expr::RelationalOp(RelationalOpExpr {

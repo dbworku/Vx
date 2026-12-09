@@ -1545,6 +1545,7 @@ impl<'c> LowerToMelior<'c> for CompoundAssignStmt {
             op,
             rhs,
             span,
+            unsigned_vector,
             operand_ty,
         } = self;
         // `(*v.index_mut(i)).n op= x`, from `v[i].n op= x`: the call runs once, and the field
@@ -1579,6 +1580,7 @@ impl<'c> LowerToMelior<'c> for CompoundAssignStmt {
                     op: op.clone(),
                     rhs: Box::new(rhs.clone()),
                     span: *span,
+                    unsigned_vector: *unsigned_vector,
                     operand_ty: operand_ty.clone(),
                 }),
                 span: *span,
@@ -1634,7 +1636,8 @@ impl<'c> LowerToMelior<'c> for CompoundAssignStmt {
         }
 
         let is_float = super::expr::is_float_arith(ty);
-        let is_unsigned = matches!(operand_ty, Some(e) if !e.is_float() && !e.is_signed_int());
+        let is_unsigned = *unsigned_vector
+            || matches!(operand_ty, Some(e) if !e.is_float() && !e.is_signed_int());
         let checked = if *operand_ty == Some(syntax::ElementType::USize) {
             crate::codegen::lower::lower_usize_checked(gen, &block, op, lhs_val, actual_rhs)?
         } else {

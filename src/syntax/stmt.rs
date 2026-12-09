@@ -145,6 +145,8 @@ pub struct CompoundAssignStmt {
     pub op: BinaryOp,
     pub rhs: Expr,
     pub span: Span,
+    /// An unsigned vector has the same MLIR type as a signed vector.
+    pub unsigned_vector: bool,
     /// The accumulator's element type, filled in by the checker, for the same reason
     /// `BinaryOpExpr` carries one: `/=`, `%=` and `>>=` need the sign.
     pub operand_ty: Option<crate::syntax::ElementType>,
@@ -156,6 +158,7 @@ impl CompoundAssignStmt {
             op,
             rhs,
             span,
+            unsigned_vector: false,
             operand_ty: None,
         }
     }
@@ -459,6 +462,7 @@ impl Statement {
                 op: e.op.clone(),
                 rhs: e.rhs.substitute(mapping),
                 span: e.span,
+                unsigned_vector: e.unsigned_vector,
                 operand_ty: e.operand_ty.clone(),
             }),
             Statement::Assert(e) => Statement::Assert(AssertStmt {

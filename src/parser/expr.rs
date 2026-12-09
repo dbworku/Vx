@@ -307,6 +307,7 @@ impl<'a> Parser<'a> {
                     op,
                     rhs: Box::new(right),
                     span: op_span,
+                    unsigned_vector: false,
                     operand_ty: None,
                 });
                 continue;
@@ -398,6 +399,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::Add,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -408,6 +410,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::Sub,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -418,6 +421,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::Mul,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -428,6 +432,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::MatMul,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -438,6 +443,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::Div,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -448,6 +454,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::Rem,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -458,6 +465,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::BitAnd,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -468,6 +476,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::BitOr,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }
@@ -478,6 +487,7 @@ impl<'a> Parser<'a> {
                         op: BinaryOp::BitXor,
                         rhs: Box::new(right),
                         span: op_span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                 }

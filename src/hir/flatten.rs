@@ -8520,6 +8520,7 @@ impl<'r> Lowerer<'r> {
                         op: a.op.clone(),
                         rhs: Box::new(a.rhs.clone()),
                         span: a.span,
+                        unsigned_vector: a.unsigned_vector,
                         operand_ty: a.operand_ty.clone(),
                     });
                     return self.lower_assign(&a.lhs, &value, false);
