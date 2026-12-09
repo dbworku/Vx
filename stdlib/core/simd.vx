@@ -7,14 +7,13 @@
 //===----------------------------------------------------------------------===//
 // Methods of the vector types `<N x T>`: math on each lane, the sum of the lanes, the lanes in
 // the opposite order, a choice between two vectors, a table lookup in each lane, and tests and
-// bits of the lanes of a `<N x bool>`. Each method is an `mlir!` block, so both code generators
-// make the same vector operation. LLVM makes one instruction for all the lanes where the target
-// has one.
+// bits of the lanes of a `<N x bool>`. Both code generators lower their `mlir!` blocks to the
+// same vector operations.
 //
 // An `mlir!` block names one MLIR type, so the macros below write an `impl` for each count of
-// lanes and each element type. `sum`, `any`, `all`, `to_bitmask`, `reverse`, `lookup` and
-// `lookup_or_zero` and `rsqrt_estimate` use the `vector`, `llvm` and `vx` dialects, which the checker
-// does not verify, so each one is in an `unsafe` block. So is the shift in `rsqrt_approx`. Each gives a value for each input. `core::slice` reads a vector from a `Slice`, and
+// lanes and each element type. The checker does not verify the `vector`, `llvm` and `vx`
+// dialects used by reductions, reversal and lookup, or the shift in `rsqrt_approx`. Their
+// unsafe blocks give a value for each input. `core::slice` reads a vector from a `Slice`, and
 // `std::vec` from a `Vec`.
 
 macro_rules stamp_float_vector {
@@ -252,9 +251,7 @@ macro_rules stamp_mask {
 }
 
 impl <16 x u8> {
-  /// A lookup in a table of 16 bytes for each lane, as `lookup` does, but lane `k` of the
-  /// result is 0 when `idx[k]` is 128 or more. On x86-64 with SSSE3 it is one `pshufb`, and on
-  /// AArch64 one `tbl` after an `&`. So it is faster than `lookup` on x86-64.
+  /// Lane `k` reads `self[idx[k] & 15]` for indices below 128 and zero for indices 128–255.
   pub fn lookup_or_zero(self : <16 x u8>, idx : <16 x u8>) -> <16 x u8> {
     return unsafe {
       mlir!( inputs : (%t = self : vector<16 x i8>, %i = idx : vector<16 x i8>), returns : <16 x u8>, dialects : ["vx"]) {
@@ -264,38 +261,14 @@ impl <16 x u8> {
     };
   }
 
-  /// A lookup in a table of 16 bytes for each lane. Lane `k` of the result is lane
-  /// `idx[k] & 15` of `self`. On x86-64 with SSSE3 it is one `pshufb` after the `& 15`, and on
-  /// AArch64 one `tbl`.
+  /// Lane `k` reads `self[idx[k] & 15]` for every byte index.
   pub fn lookup(self : <16 x u8>, idx : <16 x u8>) -> <16 x u8> {
-    let i = idx & splat(15u8);
-    let mut r : <16 x u8> = splat(0u8);
-    r[0] = self.lane_at(i[0]);
-    r[1] = self.lane_at(i[1]);
-    r[2] = self.lane_at(i[2]);
-    r[3] = self.lane_at(i[3]);
-    r[4] = self.lane_at(i[4]);
-    r[5] = self.lane_at(i[5]);
-    r[6] = self.lane_at(i[6]);
-    r[7] = self.lane_at(i[7]);
-    r[8] = self.lane_at(i[8]);
-    r[9] = self.lane_at(i[9]);
-    r[10] = self.lane_at(i[10]);
-    r[11] = self.lane_at(i[11]);
-    r[12] = self.lane_at(i[12]);
-    r[13] = self.lane_at(i[13]);
-    r[14] = self.lane_at(i[14]);
-    r[15] = self.lane_at(i[15]);
-    return r;
-  }
-
-  // Lane `i` of `self`, for an `i` from 0 to 15 that is known only when the program runs.
-  fn lane_at(self : <16 x u8>, i : u8) -> u8 {
+    // Older compilers accept the attribute below as metadata and still apply high-bit zeroing.
+    let low = idx & splat(15u8);
     return unsafe {
-      mlir!( inputs : (%a = self : vector<16 x i8>, %i = i : i8), returns : u8, dialects : ["arith", "vector"]) {
-        %k = arith.index_castui %i : i8 to index
-        %r = vector.extract %a[%k] : i8 from vector<16 x i8>
-        macro.yield %r : i8
+      mlir!( inputs : (%t = self : vector<16 x i8>, %i = low : vector<16 x i8>), returns : <16 x u8>, dialects : ["vx"]) {
+        %r = vx.lookup_or_zero %t, %i {low_nibble} : vector<16 x i8>
+        macro.yield %r : vector<16 x i8>
       }
     };
   }
