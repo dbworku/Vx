@@ -1,0 +1,66 @@
+// C size_t is 32 bits on wasm32. Vx callers can still pass a 64-bit size.
+// RUN: vxc %s --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=WASM
+// RUN: vxc %s --host tests/backend/pass/hosts/host_x86_64.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=NATIVE
+// RUN: bash tests/wasm_alloc/run.sh vxc %s %t
+// WASM-DAG: declare ptr @malloc(i32
+// WASM-DAG: declare ptr @calloc(i32{{[^,]*}}, i32
+// WASM-DAG: declare ptr @realloc(ptr{{[^,]*}}, i32
+// WASM-DAG: declare ptr @aligned_alloc(i32{{[^,]*}}, i32
+// WASM-DAG: declare void @free(ptr
+// WASM-DAG: declare i32 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i32
+// NATIVE-DAG: declare ptr @malloc(i64
+// NATIVE-DAG: declare ptr @calloc(i64{{[^,]*}}, i64
+// NATIVE-DAG: declare ptr @realloc(ptr{{[^,]*}}, i64
+// NATIVE-DAG: declare ptr @aligned_alloc(i64{{[^,]*}}, i64
+// NATIVE-DAG: declare void @free(ptr
+// NATIVE-DAG: declare i64 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i64
+
+import std::libc;
+import std::alloc;
+
+extern "C" {
+  fn invoke(f : unsafe fn(usize) -> *mut i8, n : usize) -> *mut i8;
+}
+
+extern fn indirect_malloc(n : usize) -> *mut i8 {
+  return unsafe { invoke(malloc, n) };
+}
+
+extern fn take_malloc(n : usize) -> *mut i8 {
+  return unsafe { malloc(n) };
+}
+
+extern fn take_calloc(n : usize, size : usize) -> *mut i8 {
+  return unsafe { calloc(n, size) };
+}
+
+extern fn take_realloc(p : *mut i8, n : usize) -> *mut i8 {
+  return unsafe { realloc(p, n) };
+}
+
+extern fn take_aligned(align : usize, n : usize) -> *mut i8 {
+  return unsafe { aligned_alloc(align, n) };
+}
+
+extern fn take_free(p : *mut i8) -> void {
+  unsafe { free(p); }
+}
+
+extern fn take_heap(n : i64, align : i64) -> *mut i8 {
+  return alloc(n, align);
+}
+
+extern fn take_grow(p : *mut i8, old_bytes : i64, new_bytes : i64, align : i64) -> *mut i8 {
+  return unsafe { grow(p, old_bytes, new_bytes, align) };
+}
+
+// Allocating the tensor must account for all four bytes in each i32 element.
+extern fn tensor_sum(n : i64, m : i64) -> i32 {
+  let mut t = Tensor<i32>([n, m]);
+  for i in 0..n {
+    for j in 0..m {
+      t[i][j] = (i + j) as i32;
+    }
+  }
+  return t[n - 1][m - 1];
+}
