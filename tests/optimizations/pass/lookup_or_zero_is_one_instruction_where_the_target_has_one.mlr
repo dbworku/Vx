@@ -18,16 +18,39 @@
 //
 // RUN: vx-opt %s --split-input-file --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s
 
-// The relaxed SIMD extension also supports ordinary SIMD instructions.
-// A Vx lookup must keep its high-bit zeroing rule on this host.
+// Both Vx lookup modes remove every index on which relaxed swizzle permits
+// different results. The zeroing mode preserves the high bit.
 // CHECK-LABEL: func.func @lookup_on_wasm_with_relaxed_simd
-// CHECK-SAME: (%[[T:.*]]: vector<16xi8>, %[[I:.*]]: vector<16xi8>)
-// CHECK: %[[MASK:.*]] = llvm.mlir.constant(dense<-113> : vector<16xi8>)
-// CHECK-NEXT: %[[LOW:.*]] = llvm.and %[[I]], %[[MASK]]
-// CHECK-NEXT: %[[R:.*]] = llvm.call_intrinsic "llvm.wasm.swizzle"(%[[T]], %[[LOW]])
-// CHECK-NEXT: return %[[R]]
+// CHECK-SAME: (%[[ZT:.*]]: vector<16xi8>, %[[ZI:.*]]: vector<16xi8>)
+// CHECK: %[[ZM:.*]] = llvm.mlir.constant(dense<-113> : vector<16xi8>)
+// CHECK-NEXT: %[[ZL:.*]] = llvm.and %[[ZI]], %[[ZM]]
+// CHECK-NEXT: %[[ZR:.*]] = llvm.call_intrinsic "llvm.wasm.relaxed.swizzle"(%[[ZT]], %[[ZL]])
+// CHECK-NEXT: return %[[ZR]]
+// CHECK-LABEL: func.func @wrapping_lookup_on_wasm_with_relaxed_simd
+// CHECK-SAME: (%[[WT:.*]]: vector<16xi8>, %[[WI:.*]]: vector<16xi8>)
+// CHECK: %[[WM:.*]] = llvm.mlir.constant(dense<15> : vector<16xi8>)
+// CHECK-NEXT: %[[WL:.*]] = llvm.and %[[WI]], %[[WM]]
+// CHECK-NEXT: %[[WR:.*]] = llvm.call_intrinsic "llvm.wasm.relaxed.swizzle"(%[[WT]], %[[WL]])
+// CHECK-NEXT: return %[[WR]]
 module attributes {llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["+relaxed-simd"]} {
   func.func @lookup_on_wasm_with_relaxed_simd(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %table, %indices : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+  func.func @wrapping_lookup_on_wasm_with_relaxed_simd(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
+    %r = vx.lookup_or_zero %table, %indices {low_nibble} : vector<16xi8>
+    return %r : vector<16xi8>
+  }
+}
+
+// -----
+
+// CHECK-LABEL: func.func @lookup_after_disabling_relaxed_simd
+// CHECK: llvm.mlir.constant(dense<-113> : vector<16xi8>)
+// CHECK-NEXT: {{.*}}llvm.and
+// CHECK-NEXT: {{.*}}llvm.call_intrinsic "llvm.wasm.swizzle"
+module attributes {llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["+simd128", "+relaxed-simd", "-relaxed-simd"]} {
+  func.func @lookup_after_disabling_relaxed_simd(%table: vector<16xi8>, %indices: vector<16xi8>) -> vector<16xi8> {
     %r = vx.lookup_or_zero %table, %indices : vector<16xi8>
     return %r : vector<16xi8>
   }

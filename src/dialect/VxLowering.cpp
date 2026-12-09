@@ -11244,10 +11244,9 @@ struct LookupOrZeroOpLowering : public SimdLowering<vx::LookupOrZeroOp> {
     Value index = op.getIdx();
     bool wrap = op.getLowNibble();
     StringRef intrinsic;
-    // LLVM represents the two Wasm SIMD levels with independent feature bits.
-    // Both levels support the strict swizzle that the Vx lookup requires.
-    if (arch == llvm::Triple::wasm32 &&
-        (target.has("simd128") || target.has("relaxed-simd")))
+    if (arch == llvm::Triple::wasm32 && target.has("relaxed-simd"))
+      intrinsic = "llvm.wasm.relaxed.swizzle";
+    else if (arch == llvm::Triple::wasm32 && target.has("simd128"))
       intrinsic = "llvm.wasm.swizzle";
     else if (!wrap && arch == llvm::Triple::aarch64 && target.has("neon"))
       intrinsic = "llvm.aarch64.neon.tbl1";
@@ -11258,8 +11257,9 @@ struct LookupOrZeroOpLowering : public SimdLowering<vx::LookupOrZeroOp> {
                                   : expandZeroingLookup(rewriter, op));
       return success();
     }
-    // Strict swizzle and TBL zero indices >= 16. PSHUFB already ignores
-    // bits 4-6 and only zeroes indices whose high bit is set.
+    // Masking gives TBL and both Wasm swizzles an index in 0..15 or
+    // 128..143. Relaxed swizzle has a choice only in 16..127, so every
+    // engine gives the same result. PSHUFB already ignores bits 4-6.
     if (arch != llvm::Triple::x86_64) {
       Value mask = byteSplat(rewriter, op.getLoc(), type, wrap ? 0x0F : 0x8F);
       index = LLVM::AndOp::create(rewriter, op.getLoc(), index, mask);
