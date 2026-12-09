@@ -331,3 +331,22 @@ ______________________________________________________________________
 - **The default placement remains.** `src/arch.rs` still resolves an unknown placement to
   `CPUDRAM` in four places. `--host` makes the host declarable; it does not yet make the *default*
   go away ([#329](https://github.com/vx-lang/Vx/issues/329)).
+
+## Freestanding WebAssembly objects
+
+`fleet/host-wasm32-simd128.vx` selects `wasm32-unknown-unknown` and the standard
+`simd128` feature. A host with `arch: wasm32` and no features builds baseline
+Wasm. For example, build and link the lookup fixture from the repository root.
+
+```sh
+vxc -O3 --action emit-obj --host fleet/host-wasm32-simd128.vx tests/wasm/lookup.vx -o lookup.o
+wasm-ld --no-entry --export=lookup lookup.o -o lookup.wasm
+```
+
+Pointers are 32-bit linear-memory addresses. Vx `usize` lowers to a 64-bit
+integer. Use explicitly sized integers at a C or JavaScript boundary and keep
+SIMD values inside the module. Pass aggregates across the C boundary by pointer. Programs that allocate or use runtime services
+need implementations of the functions they import.
+
+With the compiler, LLVM tools, Wasm linker, and Node on PATH, run
+`tests/wasm/check.sh` to compile, disassemble, and execute both variants.

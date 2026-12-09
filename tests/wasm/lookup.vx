@@ -1,0 +1,69 @@
+// lookup-LABEL: <lookup>:
+// lookup-COUNT-2: v128.load{{[[:space:]]}}
+// lookup: v128.and
+// lookup: i8x16.swizzle
+// lookup: v128.store{{[[:space:]]}}
+// lookup_or_zero-LABEL: <lookup_or_zero>:
+// lookup_or_zero-COUNT-2: v128.load{{[[:space:]]}}
+// lookup_or_zero: v128.and
+// lookup_or_zero: i8x16.swizzle
+// lookup_or_zero: v128.store{{[[:space:]]}}
+// match_mask-LABEL: <match_mask>:
+// match_mask: v128.load{{[[:space:]]}}
+// match_mask: i8x16.eq
+// match_mask: i8x16.bitmask
+// reverse_i32-LABEL: <reverse_i32>:
+// reverse_i32: i8x16.shuffle
+// select_bits-LABEL: <select_bits>:
+// select_bits: v128.bitselect
+// any_equal-LABEL: <any_equal>:
+// any_equal: i8x16.eq
+// any_equal: v128.any_true
+// all_equal-LABEL: <all_equal>:
+// all_equal: {{i8x16.(ne|eq)}}
+// all_equal: {{v128.any_true|i8x16.all_true}}
+// add_eight-LABEL: <add_eight>:
+// add_eight-COUNT-2: f32x4.add
+// add_eight-NOT: f32x4.add
+import core::simd;
+
+pub extern fn lookup(table : *const <16 x u8>, indices : *const <16 x u8>,
+  out : *mut <16 x u8>) -> void {
+  let t = unsafe { *table };
+  let i = unsafe { *indices };
+  unsafe { *out = t.lookup(i); }
+}
+
+pub extern fn lookup_or_zero(table : *const <16 x u8>, indices : *const <16 x u8>,
+  out : *mut <16 x u8>) -> void {
+  let t = unsafe { *table };
+  let i = unsafe { *indices };
+  unsafe { *out = t.lookup_or_zero(i); }
+}
+
+pub extern fn match_mask(input : *const <16 x u8>, needle : u8) -> u64 {
+  let bytes = unsafe { *input };
+  return (bytes == splat(needle)).to_bitmask();
+}
+
+pub extern fn reverse_i32(input : *const <4 x i32>, out : *mut <4 x i32>) -> void {
+  unsafe { *out = (*input).reverse(); }
+}
+
+pub extern fn select_bits(a : *const <16 x u8>, b : *const <16 x u8>,
+  mask : *const <16 x u8>, out : *mut <16 x u8>) -> void {
+  unsafe { *out = (*a & *mask) | (*b & (*mask ^ splat(255u8))); }
+}
+
+pub extern fn any_equal(input : *const <16 x u8>, needle : u8) -> bool {
+  return (unsafe { *input } == splat(needle)).any();
+}
+
+pub extern fn all_equal(input : *const <16 x u8>, needle : u8) -> bool {
+  return (unsafe { *input } == splat(needle)).all();
+}
+
+pub extern fn add_eight(a : *const <8 x f32>, b : *const <8 x f32>,
+  out : *mut <8 x f32>) -> void {
+  unsafe { *out = *a + *b; }
+}
