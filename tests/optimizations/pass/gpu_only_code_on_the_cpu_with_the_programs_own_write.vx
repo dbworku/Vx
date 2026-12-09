@@ -7,6 +7,8 @@
 // - `threadgroup_block`: an `mlir!` block with `threads` in a kernel for the Apple GPU.
 //
 // RUN: split-file %s %t
+// RUN: vx-opt --vx-to-llvm %t/wasm_stub.mlr | FileCheck %s --check-prefix=WASM
+// RUN: sed '/func.func @gpu_helper/i\  llvm.func @write(i32, !llvm.ptr, i64) -> i64' %t/wasm_stub.mlr | vx-opt --vx-to-llvm | FileCheck %s --check-prefix=RUNTIME
 // RUN: vxc %t/own_write.vx --host default --machine fleet/a100-40.vx --action emit-llvm -o - 2>&1 | FileCheck %s --check-prefix=WRITE
 // RUN: vxc %t/own_write_and_abort.vx --host default --machine fleet/a100-40.vx --action emit-llvm -o - 2>&1 | FileCheck %s --check-prefix=ABORT
 // RUN: vxc %t/threadgroup_block.vx --host default --machine fleet/m4-uma.vx --action emit-llvm -o - 2>&1 | FileCheck %s --check-prefix=WRITE
@@ -17,6 +19,12 @@
 // ABORT-NOT: redefinition
 // ABORT: llvm.call @vx_stderr_write(
 // ABORT-NEXT: llvm.intr.trap
+
+// WASM: llvm.func @write(i32, !llvm.ptr, i32) -> i32
+// WASM-LABEL: func.func @gpu_helper
+// WASM: llvm.call @write({{.*}}) : (i32, !llvm.ptr, i32) -> i32
+// RUNTIME-LABEL: func.func @gpu_helper
+// RUNTIME: llvm.call @vx_stderr_write({{.*}}) : (!llvm.ptr, i64) -> i64
 
 //--- own_write.vx
 extern "C" {
@@ -117,4 +125,13 @@ fn main() -> i32 {
   let h = transfer(&out, Memory::CPU_DRAM);
   println!("out: {} {}", h[0], h[1]);
   return 0;
+}
+
+
+//--- wasm_stub.mlr
+module attributes {llvm.target_triple = "wasm32-unknown-unknown"} {
+  func.func @gpu_helper() -> index {
+    %n = gpu.block_dim x
+    return %n : index
+  }
 }

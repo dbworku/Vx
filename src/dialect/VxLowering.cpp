@@ -8135,6 +8135,14 @@ static bool isWasm32Host(ModuleOp module) {
          llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32;
 }
 
+// libc's write takes size_t and returns ssize_t; the Vx runtime writer uses i64.
+static LLVM::LLVMFunctionType hostWriteType(ModuleOp module) {
+  MLIRContext *ctx = module.getContext();
+  Type size = IntegerType::get(ctx, isWasm32Host(module) ? 32 : 64);
+  return LLVM::LLVMFunctionType::get(
+      size, {IntegerType::get(ctx, 32), LLVM::LLVMPointerType::get(ctx), size});
+}
+
 // A host block of `bytes` at `align`. C11's `aligned_alloc` wants a size that
 // is a multiple of the alignment, so the size is rounded up for it.
 static Value allocateHostBlock(OpBuilder &b, Location loc, ModuleOp module,
@@ -14833,11 +14841,14 @@ struct ConvertVxToLLVMPass
                  (declared && declared.isExternal() &&
                   declared.getFunctionType() == ty);
         };
-        Value size = b.create<LLVM::ConstantOp>(loc, i64, text.size());
-        if (libc("write",
-                 LLVM::LLVMFunctionType::get(i64, {i32, ptrTy, i64}))) {
+        auto writeType = hostWriteType(module);
+        bool useLibc = libc("write", writeType);
+        Type countType = useLibc ? writeType.getReturnType() : i64;
+        Value size = b.create<LLVM::ConstantOp>(loc, countType, text.size());
+        if (useLibc) {
           auto write = LLVM::lookupOrCreateFn(b, module, "write",
-                                              {i32, ptrTy, i64}, i64);
+                                              writeType.getParams(),
+                                              writeType.getReturnType());
           assert(succeeded(write) && "libc's write has one declaration");
           Value fd = b.create<LLVM::ConstantOp>(loc, i32, 2);
           b.create<LLVM::CallOp>(loc, *write, ValueRange{fd, message, size});
@@ -16835,13 +16846,12 @@ struct LowerHostAssertsPass
     Type none = LLVM::LLVMVoidType::get(ctx);
     // A program can define its own `write`. Then the message goes through the
     // runtime's `vx_stderr_write`.
-    Type cSize = isWasm32Host(module) ? i32 : i64;
+    auto writeType = hostWriteType(module);
     Operation *named = module.lookupSymbol("write");
     auto declared = dyn_cast_or_null<LLVM::LLVMFuncOp>(named);
     const bool libc =
         !named || (declared && declared.isExternal() &&
-                   declared.getFunctionType() ==
-                       LLVM::LLVMFunctionType::get(cSize, {i32, ptr, cSize}));
+                   declared.getFunctionType() == writeType);
     // A program can define its own `abort` too. Then a failed assert traps.
     Operation *namedAbort = module.lookupSymbol("abort");
     auto declaredAbort = dyn_cast_or_null<LLVM::LLVMFuncOp>(namedAbort);
@@ -16905,12 +16915,13 @@ struct LowerHostAssertsPass
         Value text = LLVM::createGlobalString(
             loc, b, ("__vx_assert_msg_" + llvm::Twine(count++)).str(), message,
             LLVM::Linkage::Internal);
-        Type sizeType = libc ? cSize : i64;
+        Type sizeType = libc ? writeType.getReturnType() : i64;
         Value size = LLVM::ConstantOp::create(
             b, loc, sizeType, b.getIntegerAttr(sizeType, message.size()));
         if (libc) {
           auto write = LLVM::lookupOrCreateFn(b, module, "write",
-                                              {i32, ptr, cSize}, cSize);
+                                              writeType.getParams(),
+                                              writeType.getReturnType());
           assert(succeeded(write) && "libc's write has one declaration");
           Value stderrFd =
               LLVM::ConstantOp::create(b, loc, i32, b.getI32IntegerAttr(2));
