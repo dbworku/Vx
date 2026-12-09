@@ -239,14 +239,9 @@ machines.
 
 ### CPU features
 
-Use LLVM's feature names in a host's `features:` list. For example, a Wasm host
-can declare `features: [simd128, relaxed-simd]`. The standard Wasm SIMD host
-enables only `simd128`. Add `relaxed-simd` when the runtime supports the relaxed
-SIMD extension.
-
-A bare name or a leading `+` enables a feature. A leading `-` disables it.
-LLVM applies the flags in list order. Keep punctuation in LLVM names, such as
-`bulk-memory` on Wasm and `sse4.1` on x86.
+Use LLVM's feature names in `features:`, keeping punctuation such as
+`relaxed-simd`, `bulk-memory` and `sse4.1`. A bare name or `+` enables a
+feature, `-` disables it, and LLVM applies flags in list order.
 
 ### What the flag did, and why it went
 

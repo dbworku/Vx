@@ -100,6 +100,7 @@ impl<'a> Parser<'a> {
         let mut name = String::new();
         loop {
             let token = self.advance();
+            let (line, end) = (token.line, token.column + token.length);
             match &token.kind {
                 TokenType::Identifier(part) | TokenType::Number(part) => name.push_str(part),
                 kind if kind.is_keyword() => name.push_str(&kind.to_string()),
@@ -109,12 +110,18 @@ impl<'a> Parser<'a> {
                     )
                 }
             }
-            if self.match_token(&TokenType::Minus) {
-                name.push('-');
-            } else if self.match_token(&TokenType::Dot) {
-                name.push('.');
-            } else {
-                return Ok(name);
+            let sep = self.peek();
+            let ch = match sep.kind {
+                TokenType::Minus if sep.line == line && sep.column == end => '-',
+                TokenType::Dot if sep.line == line && sep.column == end => '.',
+                _ => return Ok(name),
+            };
+            let sep_end = sep.column + sep.length;
+            self.advance();
+            name.push(ch);
+            let next = self.peek();
+            if next.line != line || next.column != sep_end {
+                return Err(self.error_at(next, &format!("`{field}:` expects a name after '{ch}'")));
             }
         }
     }

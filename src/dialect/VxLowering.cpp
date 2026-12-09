@@ -11065,8 +11065,7 @@ static void registerSimdTargets() {
   (void)registered;
 }
 
-/// LLVM ignores unknown target flags. A misspelled Wasm feature must instead
-/// stop compilation. Read the names from the same LLVM table that llc uses.
+/// LLVM ignores unknown target flags. Stop compilation on misspelled Wasm features.
 static LogicalResult checkWasmFeatures(Location loc,
                                        ArrayRef<std::string> flags,
                                        const llvm::MCSubtargetInfo &info) {
@@ -11075,16 +11074,15 @@ static LogicalResult checkWasmFeatures(Location loc,
                         [&](const auto &f) { return name == f.Key; });
   };
   for (const std::string &flag : flags) {
-    StringRef name = StringRef(flag).drop_front(); // flags include '+' or '-'
-    if (!known(name)) {
-      auto diag = emitError(loc)
-                  << "unknown Wasm target feature '" << name << "'";
-      std::string spelling = name.str();
-      std::replace(spelling.begin(), spelling.end(), '_', '-');
-      if (known(spelling))
-        diag << ". Use '" << spelling << "'";
-      return failure();
-    }
+    StringRef name = StringRef(flag).drop_front(); // flags carry '+' or '-'
+    if (known(name))
+      continue;
+    auto diag = emitError(loc) << "unknown Wasm target feature '" << name << "'";
+    std::string spelling = name.str();
+    std::replace(spelling.begin(), spelling.end(), '_', '-');
+    if (known(spelling))
+      diag << ". Use '" << spelling << "'";
+    return failure();
   }
   return success();
 }
@@ -11094,6 +11092,7 @@ static LogicalResult checkWasmFeatures(Location loc,
 struct SimdTarget {
   llvm::Triple triple;
   bool native;
+  bool invalid = false;
   std::unique_ptr<llvm::MCSubtargetInfo> info;
 
   explicit SimdTarget(ModuleOp module) {
@@ -11118,21 +11117,23 @@ struct SimdTarget {
           }
       StringRef processor = cpu ? cpu.getValue() : StringRef();
       std::string featureString = llvm::join(features, ",");
-      if (triple.getArch() == llvm::Triple::wasm32 && !features.empty()) {
-        info.reset(target->createMCSubtargetInfo(triple, processor, ""));
-        if (failed(checkWasmFeatures(module.getLoc(), features, *info))) {
+      bool checkWasm =
+          triple.getArch() == llvm::Triple::wasm32 && !features.empty();
+      info.reset(target->createMCSubtargetInfo(
+          triple, processor, checkWasm ? StringRef() : StringRef(featureString)));
+      if (checkWasm) {
+        if (!info || failed(checkWasmFeatures(module.getLoc(), features, *info))) {
           info.reset();
+          invalid = true;
           return;
         }
         info->setDefaultFeatures(info->getCPU(), info->getTuneCPU(),
                                  featureString);
-      } else {
-        info.reset(
-            target->createMCSubtargetInfo(triple, processor, featureString));
       }
     } else if (triple.getArch() == llvm::Triple::wasm32 && flags &&
                !flags.empty()) {
       emitError(module.getLoc()) << error;
+      invalid = true;
     }
   }
 
@@ -14221,14 +14222,10 @@ struct ConvertVxToLLVMPass
     // the image and the description of its kernels, and makes no program.
     ModuleOp module = getOperation();
     SimdTargets simdTargets;
-    // Check an explicit Wasm feature list even if this program has no SIMD ops.
-    auto flags = module->getAttrOfType<ArrayAttr>("vx.cpu_features");
-    auto triple = module->getAttrOfType<StringAttr>(
-        LLVM::LLVMDialect::getTargetTripleAttrName());
-    if (flags && !flags.empty() && triple &&
-        llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32 &&
-        !simdTargets.try_emplace(module.getOperation(), module)
-             .first->second.info)
+    // Validate explicit Wasm features even when the module has no SIMD ops.
+    if (module->hasAttr("vx.cpu_features") &&
+        simdTargets.try_emplace(module.getOperation(), module)
+            .first->second.invalid)
       return signalPassFailure();
     bool exporting = module->hasAttr("vx.export_kernels");
     assert((!exporting || deviceModules.size() <= 1) &&
