@@ -681,12 +681,13 @@ impl CompilerDriver {
             let reported =
                 crate::pipeline::Reported::OnlyEntry(self.module_loader().root_name(filename));
             // A failed check ends with the line the sequential driver prints, with the file.
-            let text = crate::pipeline::compile_modules_mlir_in(
+            let text = crate::pipeline::compile_modules_mlir_for_target(
                 programs,
                 sched,
                 intern_mode,
                 self.options.auto_schedule_levels(),
                 reported,
+                self.comptime_pointer_bytes(host_decl.as_ref())?,
             )
             .map_err(|e| match e {
                 crate::pipeline::PipelineError::Failed { count, .. } => format!(
@@ -1311,6 +1312,8 @@ impl CompilerDriver {
             env_progs.push(p);
         }
         let mut env = GlobalAstEnv::build(&env_progs);
+        let host = Self::host_decl_of(env_progs.iter());
+        env.pointer_bytes = self.comptime_pointer_bytes(host.as_ref())?;
         // The entry module was pushed signature-stripped; refill its return-provenance summaries
         // from the full module so intra-module calls get per-parameter precision (#243). The
         // imported `other_asts` were pushed with bodies, so `build` already summarized them.
@@ -1634,11 +1637,31 @@ impl CompilerDriver {
         match self.options.action {
             Action::EmitLlvm => (),
             Action::RunJit | Action::EmitObj | Action::EmitExe if named_host => (),
+            Action::EmitMlir
+                if named_host
+                    && host_decl.is_some_and(|h| crate::arch::base_for_arch(&h.arch).is_some()) =>
+            {
+                ()
+            }
             _ => return Ok(None),
         }
         host_decl
             .map(|d| crate::arch::TargetSpec::from_declared(&d.arch, d.isa.as_deref(), &d.features))
             .transpose()
+    }
+
+    fn comptime_pointer_bytes(&self, host: Option<&HostDecl>) -> Result<Option<usize>, String> {
+        // A serialized function can run on different targets. Its compile-time branches must
+        // not bake in the pointer size of the computer that wrote the library.
+        if self.options.action == Action::EmitInterface {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.lowering_target(host)?
+                .map_or(std::mem::size_of::<usize>(), |target| {
+                    target.pointer_bytes()
+                }),
+        ))
     }
 
     /// The architecture the module's code is for, taken from the host's declaration.
@@ -1814,6 +1837,7 @@ impl CompilerDriver {
                 interfaces,
                 matches!(self.options.action, Action::EmitPtx | Action::EmitMsl),
                 self.options.auto_schedule_levels(),
+                self.comptime_pointer_bytes(host_decl.as_ref())?,
                 spawn_pure,
             )?
         };
@@ -2128,6 +2152,7 @@ impl CompilerDriver {
         interfaces: &[Vec<u8>],
         describe_params: bool,
         auto_schedule_levels: bool,
+        pointer_bytes: Option<usize>,
         spawn_pure: &std::collections::HashMap<
             crate::symbol::Symbol,
             Option<crate::symbol::Symbol>,
@@ -2175,6 +2200,7 @@ impl CompilerDriver {
         {
             let env_mods = mods.clone();
             let mut env = GlobalAstEnv::build(&env_mods);
+            env.pointer_bytes = pointer_bytes;
             // These bodies were checked before they reached this function, so a call in them may
             // already be rewritten to its instance name (`f32$exp` for `x.exp()`). Walking them
             // can then reach a different answer than the source walk did. The decision about
@@ -2780,6 +2806,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&prog),
         )
         .expect("no compiler error")
@@ -2797,6 +2824,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&ext),
         )
         .expect("no compiler error")
@@ -2816,6 +2844,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&strukt),
         )
         .expect("no compiler error")
@@ -2831,6 +2860,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&unknown),
         )
         .expect("no compiler error")

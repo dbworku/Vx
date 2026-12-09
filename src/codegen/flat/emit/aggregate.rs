@@ -12,6 +12,32 @@ fn is_scalar_field(fty: &MlirTy) -> bool {
 }
 
 impl FnEmit<'_> {
+    pub(crate) fn op_sizeof(&mut self, idx: usize, ins: &HirInstruction) -> Lowered<()> {
+        let gid = *self
+            .types
+            .get(ins.type_idx.0 as usize)
+            .ok_or(crate::emitter_gap!())?;
+        let storage = if ins.imm != 0 {
+            MlirTy::Descriptor((ins.imm - 1) as usize)
+        } else if gid == ptr_gid() {
+            MlirTy::Ptr
+        } else if let Some(e) = elem_of_gid(gid) {
+            MlirTy::Scalar(ScalarTy::of(&e).ok_or(crate::emitter_gap!())?)
+        } else {
+            self.ctx
+                .aggs
+                .get(&gid)
+                .ok_or(crate::emitter_gap!())?
+                .struct_ty
+                .clone()
+        };
+        let name = format!("%v{idx}");
+        self.body += &format!("  {name} = vx.sizeof {storage}\n");
+        self.names[idx] = name;
+        self.etypes[idx] = Some(ElementType::I64);
+        Ok(())
+    }
+
     // Store a field by explicit index.
     // The stored register supplies the active value type, including enum payload values.
     pub(crate) fn op_field_store(&mut self, idx: usize, ins: &HirInstruction) -> Lowered<()> {

@@ -865,6 +865,20 @@ pub struct TargetSpec {
 }
 
 impl TargetSpec {
+    /// Default-address-space pointers use the size in LLVM's data layout, or 64 bits when omitted.
+    pub fn pointer_bytes(&self) -> usize {
+        self.data_layout
+            .split('-')
+            .find_map(|entry| {
+                let layout = entry
+                    .strip_prefix("p:")
+                    .or_else(|| entry.strip_prefix("p0:"))?;
+                let bits: usize = layout.split(':').next()?.parse().ok()?;
+                Some(bits / 8)
+            })
+            .unwrap_or(8)
+    }
+
     /// The base features joined with the declared ones, or `None` when there are none.
     ///
     /// A feature the user wrote bare becomes `+f`; one already carrying `+` goes

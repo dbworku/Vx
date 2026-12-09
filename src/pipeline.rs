@@ -132,7 +132,14 @@ fn run_frontend(
     // than inferring it from a plateau.
     let modules = crate::intern_mode::timed("parse", || parse_phase(file_paths, sched))?;
     // Every file here was named by the caller, so every file's diagnostics are its concern.
-    let frontend = run_frontend_on(modules, sched, intern_mode, false, Reported::EveryModule)?;
+    let frontend = run_frontend_on(
+        modules,
+        sched,
+        intern_mode,
+        false,
+        Reported::EveryModule,
+        Some(std::mem::size_of::<usize>()),
+    )?;
     // Nothing declines on this path, so there is no second compile to print them again.
     report_warnings(&frontend.warnings);
     Ok(frontend)
@@ -147,6 +154,7 @@ fn run_frontend_on(
     intern_mode: crate::intern_mode::InternMode,
     auto_schedule_levels: bool,
     reported: Reported,
+    pointer_bytes: Option<usize>,
 ) -> Result<Frontend, PipelineError> {
     use crate::intern_mode::timed;
     timed("macro_expand", || {
@@ -210,6 +218,7 @@ fn run_frontend_on(
         }
     });
     let mut env = timed("env_build", || GlobalAstEnv::build(&env_modules));
+    env.pointer_bytes = pointer_bytes;
     // `clone_signature` above strips non-generic function bodies, so `build` could not summarize
     // their return provenance (#243). Refill from the full modules (bodies intact) before the
     // parallel check reads it. The map is frozen after this point — the per-function checkers only
@@ -407,6 +416,24 @@ pub fn compile_modules_mlir_in(
     auto_schedule_levels: bool,
     reported: Reported,
 ) -> Result<Option<String>, PipelineError> {
+    compile_modules_mlir_for_target(
+        modules,
+        sched,
+        intern_mode,
+        auto_schedule_levels,
+        reported,
+        Some(std::mem::size_of::<usize>()),
+    )
+}
+
+pub(crate) fn compile_modules_mlir_for_target(
+    modules: Vec<VxModule>,
+    sched: Schedule,
+    intern_mode: crate::intern_mode::InternMode,
+    auto_schedule_levels: bool,
+    reported: Reported,
+    pointer_bytes: Option<usize>,
+) -> Result<Option<String>, PipelineError> {
     let Frontend {
         modules,
         session,
@@ -417,7 +444,14 @@ pub fn compile_modules_mlir_in(
         warnings,
         type_streams,
         merged_arenas,
-    } = run_frontend_on(modules, sched, intern_mode, auto_schedule_levels, reported)?;
+    } = run_frontend_on(
+        modules,
+        sched,
+        intern_mode,
+        auto_schedule_levels,
+        reported,
+        pointer_bytes,
+    )?;
     let text = crate::intern_mode::timed("codegen", || {
         codegen_mlir_phase(
             &modules,

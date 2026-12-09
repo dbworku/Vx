@@ -72,6 +72,14 @@ def Vx_FreeOp : Vx_Op<"free"> {
     let assemblyFormat = "$buffer attr-dict `:` type($buffer)";
 }
 
+// The byte stride of one stored value on the machine that runs the program.
+def Vx_SizeOfOp : Vx_Op<"sizeof", [Pure]> {
+    let summary = "Size of an LLVM storage type in bytes, including padding.";
+    let arguments = (ins TypeAttr:$storage);
+    let results = (outs I64:$size);
+    let assemblyFormat = "$storage attr-dict";
+}
+
 // Heap memory as a raw pointer, for library code such as `std::alloc`. One
 // function in convert-vx-to-standard lowers the three ops and picks the call for
 // the target and the topology, so a library names no C function. The alignment

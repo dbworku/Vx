@@ -6030,36 +6030,37 @@ impl<'c> LowerToMelior<'c> for syntax::expr::SizeOfExpr {
         gen: &mut MeliorGenerator<'c>,
         block: melior::ir::BlockRef<'c, 'c>,
     ) -> Self::Output {
-        let size: i64 = match &self.target_ty {
-            // Scalar byte size from the single width source (`scalar_size_align` -> `ElementType::bits`),
-            // rather than a fourth hand-maintained per-type table; also sizes sub-byte scalars (`i4` = 1)
-            // that the old match dropped to the `_ => 8` fallback.
-            syntax::Type::Scalar(e) => crate::layout::scalar_size_align(e)
-                .map(|(s, _)| s as i64)
-                .unwrap_or(8),
-            syntax::Type::Pointer(..) | syntax::Type::Borrow { .. } | syntax::Type::Ref(..) => 8,
-            // A nominal struct (or a monomorphized generic instance of one) gets its *real* layout
-            // size, not the old hardcoded `8` — otherwise a `Vec<struct>`'s element buffer sized by
-            // `sizeof<T>()` under-allocates and its element stores run out of bounds (a `Vec<Vec<T>>`
-            // UB). Falls back to `8` for a type the layout pass doesn't model (tensor, closure). (#242)
-            ty @ (syntax::Type::Struct(..)
-            | syntax::Type::GenericInstance(..)
-            | syntax::Type::Tensor(..)
-            | syntax::Type::Simd(..)) => gen
-                .type_size_align(ty, 0)
-                .map(|(s, _)| s as i64)
-                .unwrap_or(8),
-            // An unbound type parameter has no size, and the checker refuses the call that
-            // would bring one here, so this is an internal error rather than a case for 8.
-            ty @ syntax::Type::Generic(..) => {
-                return Err(LowerError::from(format!(
-                    "internal: sizeof of a generic type reached codegen (should have been \
-                     monomorphized): {:?}",
-                    ty
-                )));
+        let size = match &self.target_ty {
+            syntax::Type::Scalar(e) => crate::layout::scalar_size_align(e).map(|(size, _)| size),
+            syntax::Type::Simd(e, lanes) => {
+                crate::layout::vector_size_align(e, *lanes).map(|(size, _)| size)
             }
-            _ => 8,
-        };
+            syntax::Type::Generic(..) => {
+                return Err(LowerError::from(format!(
+                    "internal: sizeof of an unbound generic type: {:?}",
+                    self.target_ty
+                )))
+            }
+            ty => {
+                let storage = match ty {
+                    ty if ty.is_pointer_sized() => gen.ptr_ty,
+                    _ => gen.field_type(ty)?,
+                };
+                let size = OperationBuilder::new("vx.sizeof", gen.loc())
+                    .add_attributes(&[(
+                        Identifier::new(gen.context, "storage"),
+                        TypeAttribute::new(storage).into(),
+                    )])
+                    .add_results(&[gen.i64_ty])
+                    .build()?;
+                return Ok((
+                    block.append_operation(size).result(0)?.into(),
+                    gen.i64_ty,
+                    block,
+                ));
+            }
+        }
+        .unwrap_or(8) as i64;
 
         let size_ty = gen.i64_ty;
         let const_op = OperationBuilder::new("arith.constant", gen.loc())

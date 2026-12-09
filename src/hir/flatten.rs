@@ -2301,39 +2301,44 @@ impl<'r> Lowerer<'r> {
                     )),
                 }
             }),
-            // `sizeof<T>()`: a compile-time constant `i64` of `T`'s byte size. Scalars/pointers get
-            // their precise size (as the AST codegen does), and an *aggregate* gets its **real layout
-            // size** from the registry — NOT the oracle's `SizeOfExpr::lower` `_ => 8` fallback, which
-            // is a genuine bug: an element buffer sized by `sizeof<Vec<i32>>()` would under-allocate
-            // (`8` vs the real `16`) and write structs out of bounds (UB that only "works" by heap
-            // slack). So for `Vec<struct>` the flat path is deliberately *more correct* than the
-            // oracle and is validated **standalone** (the oracle can't be a reference for a construct
-            // it mis-sizes). Any other unmodelled non-scalar still falls back to `8`, matching the
-            // oracle where it isn't demonstrably broken. (#242)
             Expr::SizeOf(s) => {
-                // The checker refuses a call that leaves a type parameter unbound, so one here
-                // is an instance that slipped through; its size has no right answer.
-                assert!(
-                    !matches!(s.target_ty, Type::Generic(..)),
-                    "sizeof<{}>() reached lowering with its type parameter unbound",
-                    s.target_ty
-                );
-                // A generic instance (`Pair<i64>`) has its own layout, so it is resolved
-                // here, not through its base struct.
-                let size = sizeof_bytes(&s.target_ty)
-                    .or_else(|| match self.lower_ty_synth(&s.target_ty) {
-                        Some(LoweredTy::Aggregate(g)) => {
-                            self.layout_of(&g).map(|d| d.size_bytes as u64)
-                        }
-                        _ => None,
-                    })
-                    .unwrap_or(8);
+                // Scalars have a fixed size. Pointers and aggregates must use the layout of
+                // the machine that will run the code, even when this body comes from a .vxlib.
+                let size = match &s.target_ty {
+                    Type::Scalar(e) => crate::layout::scalar_size_align(e).map(|(size, _)| size),
+                    Type::Simd(e, lanes) => {
+                        crate::layout::vector_size_align(e, *lanes).map(|(size, _)| size)
+                    }
+                    Type::Generic(..) => panic!(
+                        "sizeof<{}>() reached lowering with its type parameter unbound",
+                        s.target_ty
+                    ),
+                    ty => {
+                        let storage = match ty {
+                            ty if ty.is_pointer_sized() => LoweredTy::Ptr,
+                            _ => self.lower_ty_synth(ty).ok_or(Decline::TypeNotModelled {
+                                what: "the storage type of a sizeof expression",
+                            })?,
+                        };
+                        let rank = match &storage {
+                            LoweredTy::Tensor { shape, .. } => shape.len() as u64 + 1,
+                            _ => 0,
+                        };
+                        let reg = self
+                            .emit_typed(Opcode::SizeOf, Register(0), Register(0), storage, rank)
+                            .reg;
+                        return Ok(Val {
+                            reg,
+                            ty: LoweredTy::Scalar(ElementType::I64),
+                        });
+                    }
+                };
                 Ok(self.emit_value(
                     Opcode::Const,
                     Register(0),
                     Register(0),
                     ElementType::I64,
-                    size,
+                    size.unwrap_or(8) as u64,
                 ))
             }
             // Construct an enum value. A payload-free (C-like) variant (`Color::Green`, #227) is a bare
@@ -9783,23 +9788,6 @@ fn is_nominal_closure(ty: &Type) -> bool {
 /// Pack an `if`'s two branch targets into `CondBr`'s `imm`: `then | (else << 32)`.
 fn pack_targets(then_b: u32, else_b: u32) -> u64 {
     (then_b as u64) | ((else_b as u64) << 32)
-}
-
-/// The byte size a `sizeof<T>()` folds to, matching the AST codegen (`SizeOfExpr`) for the scalar and
-/// pointer types they agree on. Returns `None` for anything else (struct/enum/tensor), so the
-/// enclosing `comptime` block declines to the AST path rather than risk a divergent size. (#228)
-fn sizeof_bytes(ty: &Type) -> Option<u64> {
-    Some(match ty {
-        // The AST code generator reads the same table.
-        Type::Scalar(e) => crate::layout::scalar_size_align(e)?.0 as u64,
-        Type::Pointer(..) | Type::Borrow { .. } | Type::Ref(..) => 8,
-        // A tensor is held as its memref descriptor. A rank-0 tensor is a plain number.
-        Type::Tensor(_, dims, _) if !dims.is_empty() => {
-            crate::layout::tensor_descriptor_bytes(dims.len()) as u64
-        }
-        Type::Simd(e, lanes) => crate::layout::vector_size_align(e, *lanes)?.0 as u64,
-        _ => return None,
-    })
 }
 
 fn binop_opcode(op: &BinaryOp) -> Option<Opcode> {

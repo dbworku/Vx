@@ -149,6 +149,13 @@ impl<'a> TypeChecker<'a> {
             self.report_comptime_loop_limit(&loop_span);
             return ComptimeFold::Refused;
         }
+        if let Some(place) = interpretation.needs_pointer_size_at {
+            self.report_comptime_block_failure(
+                "a portable .vxlib has no pointer size until a program selects its target. Use sizeof outside comptime",
+                &place,
+            );
+            return ComptimeFold::Refused;
+        }
         if interpretation.outcome.requires_refusal || !interpretation.outcome.support.is_supported()
         {
             self.report_comptime_block_failure(

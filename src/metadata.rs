@@ -114,7 +114,8 @@ pub fn read_interface_file(path: &Path) -> Result<Vec<u8>, String> {
 const VXLIB_MAGIC: &[u8; 4] = b"VXLB";
 /// Format tag folded into an FNV-1a stamp (`src/hash.rs`) written after the magic. A codec change
 /// bumps this string, so a stale artifact is *detected* (version mismatch on load) rather than misread.
-const VXLIB_FORMAT_TAG: &str = "vxlib-interface-v22";
+// Older bodies may hold an eight-byte constant for the target pointer size.
+const VXLIB_FORMAT_TAG: &str = "vxlib-interface-v23";
 
 /// Append-only little-endian byte writer for the interface codec.
 struct Writer {
@@ -1368,13 +1369,13 @@ mod tests {
         }
     }
 
-    #[test]
-    fn previous_offset_only_field_format_is_rejected() {
+    #[rstest::rstest]
+    #[case("vxlib-interface-v17")] // Field offsets in place of indices.
+    #[case("vxlib-interface-v22")] // sizeof pointers folded to eight.
+    fn previous_field_and_pointer_layouts_are_rejected(#[case] tag: &str) {
         let registry = ImmutableGlobalRegistry::build_and_validate(vec![]).unwrap();
         let mut bytes = serialize_registry_interface(&registry);
-        bytes[4..12].copy_from_slice(
-            &crate::hash::compute_module_hash("vxlib-interface-v17").to_le_bytes(),
-        );
+        bytes[4..12].copy_from_slice(&crate::hash::compute_module_hash(tag).to_le_bytes());
         assert_eq!(
             deserialize_registry_interface(&bytes).err(),
             Some("vxlib: format version mismatch (stale or incompatible artifact)".into())

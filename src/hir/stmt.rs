@@ -234,6 +234,7 @@ impl<'a> TypeChecker<'a> {
                 outer_callable_bindings,
             ),
         );
+        interpreter.pointer_bytes = self.env.pointer_bytes;
         interpreter.observe_block(stmts, tail)
     }
 

@@ -376,6 +376,9 @@ pub enum Opcode {
     /// because it moves or copies the variable. The task then works on a slot of its own. It
     /// never reads the slot outside, which the code around the task can use for a new value.
     TaskTakes = 90,
+    /// The byte stride of the storage type in `type_idx`, as an i64. LLVM supplies the target layout.
+    /// For a tensor descriptor, `imm` is its rank plus one.
+    SizeOf = 91,
 }
 
 /// The `imm` of an `ElementwiseInto` that writes `op` of its operands into `dst`.
@@ -626,6 +629,7 @@ impl Opcode {
             88 => VectorSplat,
             89 => VectorInsert,
             90 => TaskTakes,
+            91 => SizeOf,
             8 => Call,
             9 => Ret,
             10 => Matmul,

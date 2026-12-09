@@ -51,6 +51,7 @@
 #include "mlir/Target/LLVM/NVVM/Target.h"
 #include "mlir/Target/LLVMIR/Dialect/All.h"
 #include "mlir/Target/LLVMIR/Export.h"
+#include "mlir/Target/LLVMIR/TypeToLLVM.h"
 #include "mlir/Transforms/DialectConversion.h"
 #include "mlir/Transforms/GreedyPatternRewriteDriver.h"
 #include "mlir/Transforms/Inliner.h"
@@ -9842,6 +9843,39 @@ struct ConvertVxToStandardPass
     });
   }
 
+  static LogicalResult lowerSizes(ModuleOp module) {
+    SmallVector<vx::SizeOfOp> sizes;
+    module.walk([&](vx::SizeOfOp op) { sizes.push_back(op); });
+    if (sizes.empty())
+      return success();
+
+    auto layoutAttr = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getDataLayoutAttrName());
+    auto tripleAttr = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getTargetTripleAttrName());
+    llvm::Triple triple(tripleAttr ? tripleAttr.str()
+                                  : llvm::sys::getProcessTriple());
+    llvm::DataLayout layout(layoutAttr ? layoutAttr.str()
+                                       : triple.computeDataLayout());
+    llvm::LLVMContext ctx;
+    LLVM::TypeToLLVMIRTranslator types(ctx);
+    for (auto op : sizes) {
+      if (!LLVM::isCompatibleType(op.getStorage()))
+        return op.emitOpError("requires an LLVM storage type");
+      auto *type = types.translateType(op.getStorage());
+      if (!type || !type->isSized())
+        return op.emitOpError("requires a type with a known size");
+      auto stride = layout.getTypeAllocSize(type);
+      if (stride.isScalable())
+        return op.emitOpError("requires a fixed-size storage type");
+      OpBuilder b(op);
+      op.replaceAllUsesWith(arith::ConstantIntOp::create(
+          b, op.getLoc(), op.getType(), stride.getFixedValue()).getResult());
+      op.erase();
+    }
+    return success();
+  }
+
   void runOnOperation() override {
     getOperation()->emitRemark("Lowering Vx to Standard dialects");
 
@@ -9864,6 +9898,8 @@ struct ConvertVxToStandardPass
       return;
     }
 
+    if (failed(lowerSizes(getOperation())))
+      return signalPassFailure();
     lowerHostAllocs(getOperation());
     if (failed(lowerHeapOps(getOperation()))) {
       signalPassFailure();

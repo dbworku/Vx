@@ -1041,6 +1041,14 @@ pub fn mangle_method(
 }
 
 impl Type {
+    /// The types whose standalone `sizeof` is one target pointer.
+    pub(crate) fn is_pointer_sized(&self) -> bool {
+        matches!(
+            self,
+            Self::Pointer(..) | Self::Borrow { .. } | Self::Ref(..) | Self::Function(..)
+        )
+    }
+
     /// The name of the struct or enum that this type names, and its type arguments: `Vec` and
     /// `[i32]` for `Vec<i32>`. `None` for any other type.
     pub fn nominal_with_args(&self) -> Option<(&Symbol, &[Type])> {

@@ -66,6 +66,15 @@ being called from C requires no shims as long as the declared signature matches.
 A program gets each `extern fn` of a library that it imports, through its `.vxlib` or from
 source. It also gets one that no Vx function calls, because C code in the program can call it.
 
+An ordinary `sizeof<*const T>()` in a library uses the importing program's pointer width.
+For example, Wasm32 uses four bytes. A record of two pointers therefore occupies eight bytes.
+Vx includes field alignment and trailing padding when it computes a record's size.
+A rank-one Vx tensor descriptor holds two pointers and three 64-bit indices. It occupies 32 bytes on Wasm32.
+
+Use `sizeof` outside an explicit `comptime` block when a portable library needs the pointer width.
+The library compiler evaluates explicit `comptime` blocks before the importing program selects a target.
+Rebuild older `.vxlib` files because their function bodies can contain an eight-byte pointer size.
+
 A tensor cannot appear in an `extern` signature (E3022): its descriptor expands to
 seven C arguments no C source writes. A C library that takes a device buffer takes
 it as a plain pointer, and that is what a pointer into device memory becomes at the
