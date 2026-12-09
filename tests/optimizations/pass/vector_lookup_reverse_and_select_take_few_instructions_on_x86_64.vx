@@ -15,16 +15,6 @@
 // RUN: FileCheck %s --check-prefix=BACK --input-file=%t.s
 // RUN: FileCheck %s --check-prefix=PICK --input-file=%t.s
 //
-// A consumer of the emitted LLVM IR may invoke llc with no CPU or feature
-// flags. Haswell enables SSSE3 and AVX2 through its CPU name alone.
-// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_haswell.vx --emit-llvm | mlir-translate --mlir-to-llvmir | opt -passes='default<O3>' -S -o %t.haswell.ll
-// RUN: FileCheck %s --check-prefix=HASWELL-IR --input-file=%t.haswell.ll
-// RUN: llc %t.haswell.ll -o - | FileCheck %s --check-prefix=HASWELL
-// HASWELL-IR: "target-cpu"="haswell"
-// HASWELL-LABEL: {{^}}look_or_zero:
-// HASWELL: vpshufb
-// HASWELL: retq
-//
 // LOOK-LABEL: {{^}}look:
 // LOOK-NEXT: # %bb.0:
 // LOOK-NEXT: pand

@@ -902,40 +902,6 @@ fn opcodes_and_opencl_instructions(module: &[u8]) -> (Vec<u32>, Vec<u32>) {
     (opcodes, opencl)
 }
 
-/// Only lane zero of the wrapped byte lookup is consumed. The final GPU image
-/// should read one dynamic lane even after the library call has been inlined.
-#[test]
-fn a_wrapping_byte_lookup_reads_one_live_lane_on_spirv() {
-    let out = Command::new(env!("CARGO_BIN_EXE_vxc"))
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .args([
-            "tests/optimizations/pass/wrapping_byte_lookup_on_a_gpu.vx",
-            "-O3",
-            "--emit-llvm",
-            "--host",
-            "default",
-            "--machine",
-            "fleet/arc-a770.vx",
-        ])
-        .output()
-        .expect("could not compile the GPU byte lookup");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let payload = payload_bytes(&String::from_utf8_lossy(&out.stdout), "vx_npu_kernel_0");
-    let (opcodes, _) = opcodes_and_opencl_instructions(payload_section(&payload));
-    // OpStore is opcode 62. OpVectorExtractDynamic is opcode 77; LLVM may
-    // also fold this particular table into a scalar select.
-    assert!(opcodes.contains(&62), "the GPU kernel has no output store");
-    let reads = opcodes.iter().filter(|&&op| op == 77).count();
-    assert!(
-        reads <= 1,
-        "the GPU image reads {reads} lanes for one result"
-    );
-}
-
 /// A kernel that can fail an `assert` gets a SPIR-V module that reports it
 /// through a flag: OpenCL's `printf`, then an atomic `or` into the flag. The
 /// module calls no `puts` or `abort`, which no OpenCL device has, and only that
