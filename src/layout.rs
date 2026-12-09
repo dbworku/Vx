@@ -334,7 +334,12 @@ pub fn enum_slot_storage(slot: &EnumPayloadSlot) -> Option<MlirTy> {
 /// The bytes of the memref descriptor of a tensor of rank `rank`: two pointers, an offset, and a
 /// size and a stride per dimension.
 pub fn tensor_descriptor_bytes(rank: usize) -> usize {
-    24 + 16 * rank
+    tensor_descriptor_bytes_on_target(rank, 8)
+}
+
+pub(crate) fn tensor_descriptor_bytes_on_target(rank: usize, pointer_bytes: usize) -> usize {
+    let index_bytes = std::mem::size_of::<i64>();
+    align_up(2 * pointer_bytes, index_bytes) + (1 + 2 * rank) * index_bytes
 }
 
 pub fn align_up(n: usize, align: usize) -> usize {

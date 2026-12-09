@@ -2426,7 +2426,9 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
                 self.refusal_after(values)
             }
             Expr::SizeOf(size)
-                if self.pointer_bytes.is_none() && size.target_ty.is_pointer_sized() =>
+                if self.pointer_bytes.is_none()
+                    && (size.target_ty.is_pointer_sized()
+                        || size.target_ty.borrowed_tensor_rank().is_some()) =>
             {
                 self.needs_pointer_size_at = Some(size.span);
                 ComptimeEvalOutcome::refusal()
@@ -2896,6 +2898,9 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
 /// registry. It deliberately uses the shared scalar layout table so comptime and lowering agree
 /// for every scalar width, including sub-byte scalar spellings that round up to one byte.
 fn comptime_sizeof_bytes(ty: &Type, pointer_bytes: Option<usize>) -> Option<i64> {
+    if let Some(rank) = ty.borrowed_tensor_rank() {
+        return Some(crate::layout::tensor_descriptor_bytes_on_target(rank, pointer_bytes?) as i64);
+    }
     match ty {
         Type::Scalar(element) => {
             crate::layout::scalar_size_align(element).map(|(size, _)| size as i64)

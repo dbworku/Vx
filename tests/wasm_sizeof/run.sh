@@ -11,7 +11,8 @@ for tool in wasm-ld node; do
   fi
 done
 exports=(ptr_size folded_size record_size nested_size padded_size tensor_size
-         write_two copy_two move_two copy_records)
+         borrowed_tensor_size folded_borrow_size tensor_pointer_size scalar_borrow_size
+         write_two copy_two move_two copy_records copy_borrowed_tensor)
 for mode in flat legacy; do
   flags=()
   if [[ $mode == legacy ]]; then flags+=(--legacy-codegen); fi

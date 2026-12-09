@@ -69,7 +69,8 @@ source. It also gets one that no Vx function calls, because C code in the progra
 An ordinary `sizeof<*const T>()` in a library uses the importing program's pointer width.
 For example, Wasm32 uses four bytes. A record of two pointers therefore occupies eight bytes.
 Vx includes field alignment and trailing padding when it computes a record's size.
-A rank-one Vx tensor descriptor holds two pointers and three 64-bit indices. It occupies 32 bytes on Wasm32.
+A rank-one Vx tensor descriptor holds two pointers and three 64-bit indices. It occupies 32 bytes on Wasm32. A borrowed tensor carries the same descriptor.
+A raw pointer to a tensor occupies one pointer-sized slot.
 
 Use `sizeof` outside an explicit `comptime` block when a portable library needs the pointer width.
 The library compiler evaluates explicit `comptime` blocks before the importing program selects a target.

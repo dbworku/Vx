@@ -3840,9 +3840,7 @@ pub(crate) fn tensor_field_rank(ty: &syntax::Type) -> Option<usize> {
         | syntax::Type::Verified(inner)
         | syntax::Type::Distinct(inner)
         | syntax::Type::DisjointRanges(inner) => tensor_field_rank(inner),
-        syntax::Type::Borrow { inner, .. } if matches!(**inner, syntax::Type::Tensor(..)) => {
-            tensor_field_rank(inner)
-        }
+        syntax::Type::Borrow { .. } => ty.borrowed_tensor_rank(),
         _ => None,
     }
 }
