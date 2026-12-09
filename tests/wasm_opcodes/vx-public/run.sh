@@ -28,7 +28,8 @@ for arch in aarch64 haswell; do
   VX_NO_AST_FALLBACK=1 VX_SOLVER=z3 "$compiler" --host "$host" --std-path "$repo/stdlib" -O3 -c public.vx -o "results/$arch.o" > "results/$arch.log" 2>&1
   llvm-objdump -d --no-show-raw-insn --disassemble-symbols=k_f32_4_min,k_f32_4_mul_add,k_f32_4_rsqrt_estimate,k_u8_16_lookup,k_u64_2_gt "results/$arch.o" > "results/$arch.asm"
 done
-python3 gaps.py
+arithmetic_status=0
+python3 gaps.py || arithmetic_status=$?
 python3 slices.py
 {
   git -C "$repo" rev-parse HEAD
@@ -39,3 +40,4 @@ python3 slices.py
   node --version
 } > results/toolchain.txt
 python3 report.py
+exit "$arithmetic_status"
