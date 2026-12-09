@@ -11209,6 +11209,56 @@ private:
   SimdTargets &targets;
 };
 
+// Wasm SIMD orders signed i64 lanes. An unsigned ordering has the same
+// result unless the two sign bits differ. LLVM 22 folds biasing both inputs
+// by the sign bit back to the unsigned comparison and then scalarizes it.
+struct WasmUnsignedI64x2Order : OpRewritePattern<arith::CmpIOp> {
+  using OpRewritePattern::OpRewritePattern;
+
+  static std::optional<arith::CmpIPredicate> signedOrder(arith::CmpIOp op) {
+    auto type = dyn_cast<VectorType>(op.getLhs().getType());
+    if (!type || type.isScalable() || type.getRank() != 1 ||
+        type.getDimSize(0) != 2 || !type.getElementType().isInteger(64))
+      return std::nullopt;
+    // A lone output lane can use a scalar unsigned comparison directly.
+    if (op->hasOneUse() &&
+        isa<vector::ExtractOp, LLVM::ExtractElementOp>(*op->getUsers().begin()))
+      return std::nullopt;
+    using P = arith::CmpIPredicate;
+    switch (op.getPredicate()) {
+    case P::ult:
+      return P::slt;
+    case P::ule:
+      return P::sle;
+    case P::ugt:
+      return P::sgt;
+    case P::uge:
+      return P::sge;
+    default:
+      return std::nullopt;
+    }
+  }
+
+  LogicalResult matchAndRewrite(arith::CmpIOp op,
+                                PatternRewriter &rewriter) const override {
+    auto signedPred = signedOrder(op);
+    if (!signedPred)
+      return failure();
+    Location loc = op.getLoc();
+    // Each operand is read twice. Use the same value for both reads even
+    // if an LLVM input has undefined bits.
+    Value x = LLVM::FreezeOp::create(rewriter, loc, op.getLhs());
+    Value y = LLVM::FreezeOp::create(rewriter, loc, op.getRhs());
+    Value ordered = arith::CmpIOp::create(rewriter, loc, *signedPred, x, y);
+    Value diff = arith::XOrIOp::create(rewriter, loc, x, y);
+    Value zero = arith::getZeroConstant(rewriter, loc, x.getType());
+    Value flip = arith::CmpIOp::create(rewriter, loc, arith::CmpIPredicate::slt,
+                                       diff, zero);
+    rewriter.replaceOpWithNewOp<arith::XOrIOp>(op, ordered, flip);
+    return success();
+  }
+};
+
 static Value byteSplat(OpBuilder &b, Location loc, VectorType type, uint8_t v) {
   return LLVM::ConstantOp::create(
       b, loc, type, DenseElementsAttr::get(type, APInt(8, v)));
@@ -14871,6 +14921,18 @@ struct ConvertVxToLLVMPass
     patterns.add<LookupOrZeroOpLowering, RsqrtEstimateOpLowering>(
         &getContext(), simdTargets);
     patterns.add<LaneOpLowering>(&getContext());
+    if (isWasm32Host(module)) {
+      const SimdTarget &host =
+          simdTargets.try_emplace(module.getOperation(), module).first->second;
+      if (host.has("simd128") || host.has("relaxed-simd")) {
+        target.addDynamicallyLegalOp<arith::CmpIOp>([module](arith::CmpIOp op) {
+          return !WasmUnsignedI64x2Order::signedOrder(op) ||
+                 op->getParentOfType<gpu::LaunchOp>() ||
+                 op->getParentOfType<ModuleOp>() != module;
+        });
+        patterns.add<WasmUnsignedI64x2Order>(&getContext());
+      }
+    }
 
     adoptDeclaredRuntimeFns(getOperation());
     markArrivalCounts(getOperation());
