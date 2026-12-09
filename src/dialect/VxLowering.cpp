@@ -11322,6 +11322,83 @@ struct LookupOrZeroOpLowering : public SimdLowering<vx::LookupOrZeroOp> {
   }
 };
 
+// LLVM 21 and 22's Wasm backends reverse the shift operands when packing
+// comparison chunks into i32/i64. LLVM 23 includes llvm-project#190361.
+// Assemble the mask from exact 16-lane Wasm bitmasks before SelectionDAG sees
+// it.
+struct LegalizeWasmBitmasksPass
+    : public PassWrapper<LegalizeWasmBitmasksPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(LegalizeWasmBitmasksPass)
+
+  StringRef getArgument() const override { return "vx-legalize-wasm-bitmasks"; }
+  StringRef getDescription() const override {
+    return "Packs 32- and 64-lane masks using native Wasm SIMD instructions";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<LLVM::LLVMDialect>();
+  }
+  void runOnOperation() override {
+    ModuleOp module = getOperation();
+    if (LLVM_VERSION_MAJOR < 21 || LLVM_VERSION_MAJOR >= 23 ||
+        !isWasm32Host(module)) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    SmallVector<LLVM::BitcastOp> casts;
+    for (auto fn : module.getOps<LLVM::LLVMFuncOp>())
+      fn.walk([&](LLVM::BitcastOp op) {
+        auto vector = dyn_cast<VectorType>(op.getArg().getType());
+        auto integer = dyn_cast<IntegerType>(op.getType());
+        if (integer && (integer.getWidth() == 32 || integer.getWidth() == 64) &&
+            vector && vector.getRank() == 1 && !vector.isScalable() &&
+            vector.getElementType().isInteger(1) &&
+            vector.getDimSize(0) == integer.getWidth() &&
+            !op->getParentOfType<gpu::LaunchOp>() &&
+            !op->getParentOfType<gpu::GPUModuleOp>() &&
+            op->getParentOfType<ModuleOp>() == module)
+          casts.push_back(op);
+      });
+    if (casts.empty()) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    SimdTarget host(module);
+    if (!host.has("simd128") && !host.has("relaxed-simd")) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    for (auto op : casts) {
+      OpBuilder b(op);
+      Location loc = op.getLoc();
+      auto type = cast<IntegerType>(op.getType());
+      Value lanes = op.getArg(), mask;
+      for (unsigned start = 0; start < type.getWidth(); start += 16) {
+        auto indices = llvm::to_vector(llvm::seq<int32_t>(start, start + 16));
+        Value group =
+            LLVM::ShuffleVectorOp::create(b, loc, lanes, lanes, indices);
+        Value bytes = LLVM::SExtOp::create(
+            b, loc, VectorType::get({16}, b.getI8Type()), group);
+        Value bits =
+            LLVM::CallIntrinsicOp::create(b, loc, b.getI32Type(),
+                                          b.getStringAttr("llvm.wasm.bitmask"),
+                                          ValueRange{bytes})
+                .getResult(0);
+        if (type.getWidth() == 64)
+          bits = LLVM::ZExtOp::create(b, loc, type, bits);
+        if (!mask) {
+          mask = bits;
+          continue;
+        }
+        Value amount = LLVM::ConstantOp::create(b, loc, type, start);
+        Value high = LLVM::ShlOp::create(b, loc, bits, amount);
+        mask = LLVM::OrOp::create(b, loc, mask, high);
+      }
+      op.replaceAllUsesWith(mask);
+      op.erase();
+    }
+  }
+};
+
 /// `vx.rsqrt_estimate` as the estimate instruction of the target:
 ///
 /// - x86-64 with AVX-512: `vrsqrt14ps` or `vrsqrt14pd`, with a relative error
@@ -17337,6 +17414,9 @@ void registerVxPasses() {
     return std::make_unique<LowerHostFloatMinMaxPass>();
   });
   mlir::registerPass(createCAbiPass);
+  mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
+    return std::make_unique<LegalizeWasmBitmasksPass>();
+  });
   mlir::registerPass(createRemoveUnseenDropScopesPass);
   mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
     return std::make_unique<ConvertVxToStandardPass>();
