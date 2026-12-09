@@ -11217,6 +11217,12 @@ private:
   SimdTargets &targets;
 };
 
+// A single extracted lane can use a scalar load and operation directly.
+static bool usedByOneExtract(Operation *op) {
+  return op->hasOneUse() &&
+         isa<vector::ExtractOp, LLVM::ExtractElementOp>(*op->getUsers().begin());
+}
+
 // Baseline Wasm scalarizes fneg on half and bfloat lanes. Flipping just the
 // sign bit preserves signed zeros and NaN payloads with one v128.xor.
 struct WasmNarrowFloatNeg : OpRewritePattern<arith::NegFOp> {
@@ -11225,7 +11231,7 @@ struct WasmNarrowFloatNeg : OpRewritePattern<arith::NegFOp> {
   static bool needsLowering(arith::NegFOp op, bool hasFP16) {
     auto type = dyn_cast<VectorType>(op.getType());
     if (!type || type.isScalable() || type.getRank() != 1 ||
-        type.getDimSize(0) != 8)
+        type.getDimSize(0) != 8 || usedByOneExtract(op))
       return false;
     Type lane = type.getElementType();
     return lane.isBF16() || (lane.isF16() && !hasFP16);
@@ -11256,9 +11262,7 @@ struct WasmUnsignedI64x2Order : OpRewritePattern<arith::CmpIOp> {
     if (!type || type.isScalable() || type.getRank() != 1 ||
         type.getDimSize(0) != 2 || !type.getElementType().isInteger(64))
       return std::nullopt;
-    // A lone output lane can use a scalar unsigned comparison directly.
-    if (op->hasOneUse() &&
-        isa<vector::ExtractOp, LLVM::ExtractElementOp>(*op->getUsers().begin()))
+    if (usedByOneExtract(op))
       return std::nullopt;
     using P = arith::CmpIPredicate;
     switch (op.getPredicate()) {

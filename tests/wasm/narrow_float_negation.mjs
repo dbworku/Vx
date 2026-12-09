@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 for (const object of process.argv.slice(2)) {
   const file = object + ".wasm";
   execFileSync("wasm-ld", ["--fatal-warnings", "--no-entry",
-    "--export=neg_f16", "--export=neg_bf16", object, "-o", file]);
+    "--export=neg_f16", "--export=neg_bf16", "--export=neg_one", object, "-o", file]);
   const { instance } = await WebAssembly.instantiate(readFileSync(file));
   const base = instance.exports.memory.grow(1) * 65536;
   const input = new Uint16Array(instance.exports.memory.buffer, base, 8);
@@ -25,4 +25,11 @@ for (const object of process.argv.slice(2)) {
       for (let i = 0; i < 8; ++i) assert.equal(output[i], input[i] ^ 0x8000);
     }
   }
+  const scalar = execFileSync("llvm-objdump", ["-d", "--disassemble-symbols=neg_one", file],
+    { encoding: "utf8" });
+  assert.match(scalar, /i32\.load16_u/);
+  assert.doesNotMatch(scalar, /v128/);
+  input[2] = 0x7c01;
+  instance.exports.neg_one(base, base + 16);
+  assert.equal(output[0], 0xfc01);
 }

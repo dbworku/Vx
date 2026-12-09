@@ -13,3 +13,7 @@ pub extern fn neg_f16(a : *const <8 x f16>, out : *mut <8 x f16>) -> void {
 pub extern fn neg_bf16(a : *const <8 x bf16>, out : *mut <8 x bf16>) -> void {
   unsafe { *out = -*a; }
 }
+
+pub extern fn neg_one(a : *const <8 x f16>, out : *mut f16) -> void {
+  unsafe { *out = (-*a)[2]; }
+}
