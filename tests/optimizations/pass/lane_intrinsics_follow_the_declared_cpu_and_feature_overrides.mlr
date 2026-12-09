@@ -8,7 +8,7 @@
 // RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu", vx.cpu = "haswell", vx.cpu_features = ["-ssse3"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=GENERIC
 // RUN: sed 's/PROFILE/llvm.target_triple = "x86_64-unknown-linux-gnu", vx.cpu_features = ["-sse"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefixes=GENERIC,EXACT
 // RUN: sed 's/PROFILE/llvm.target_triple = "aarch64-unknown-linux-gnu", vx.cpu_features = ["-neon"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefixes=GENERIC,EXACT
-// RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu = "bleeding-edge"/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=SWIZZLE
+// RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu = "bleeding-edge", vx.cpu_features = ["-relaxed-simd"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=SWIZZLE
 // RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu = "bleeding-edge", vx.cpu_features = ["+simd128","-simd128","-relaxed-simd"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=GENERIC
 // RUN: sed 's/PROFILE/llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["-simd128","+simd128"]/' %s | vx-opt --pass-pipeline="builtin.module(vx-to-llvm)" | FileCheck %s --check-prefix=SWIZZLE
 
