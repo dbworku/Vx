@@ -1,0 +1,9 @@
+// RUN: vx-opt --convert-vx-to-standard %s | FileCheck %s
+module attributes {llvm.target_triple = "wasm32-unknown-unknown"} {
+  // LLVM reserves sixteen bytes per element in an array of these vectors.
+  // CHECK: arith.constant 16 : i64
+  func.func @stride() -> i64 {
+    %bytes = vx.sizeof vector<3xi32>
+    return %bytes : i64
+  }
+}

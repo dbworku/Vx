@@ -2612,6 +2612,7 @@ impl<'a> FnEmit<'a> {
             // side table) so later index/store ops address it.
             Opcode::Load => self.op_load(idx, ins),
             Opcode::Const => self.op_const(idx, ins),
+            Opcode::SizeOf => self.op_sizeof(idx, ins),
             // Arithmetic: scalar (a scalar-GID result) or *elementwise* over a rank-1 float slice (a
             // tensor-GID result). The scalar form is `arith.{addi,mulf,…}`; the elementwise form
             // coerces each operand to a `vector<Nxf32>` (`vector.load`/`broadcast`), applies

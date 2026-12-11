@@ -890,6 +890,7 @@ mod tests {
             op: crate::syntax::BinaryOp::Mul,
             rhs: Box::new(r),
             span: crate::syntax::Span::default(),
+            unsigned_vector: false,
             operand_ty: None,
         })
     }
@@ -933,6 +934,7 @@ mod tests {
             op,
             rhs: Box::new(r),
             span: crate::syntax::Span::default(),
+            unsigned_vector: false,
             operand_ty: None,
         })
     }

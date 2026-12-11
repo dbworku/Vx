@@ -126,6 +126,7 @@ impl AggregateIdentities {
                     normalize_constant(&mut expr.lhs);
                     normalize_constant(&mut expr.rhs);
                     expr.span = Span::default();
+                    expr.unsigned_vector = false;
                     expr.operand_ty = None;
                 }
                 Expr::RelationalOp(expr) => {

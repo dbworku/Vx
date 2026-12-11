@@ -234,6 +234,7 @@ impl<'a> TypeChecker<'a> {
                 outer_callable_bindings,
             ),
         );
+        interpreter.pointer_bytes = self.env.pointer_bytes;
         interpreter.observe_block(stmts, tail)
     }
 
@@ -701,6 +702,7 @@ impl<'a> TypeChecker<'a> {
                 op,
                 rhs,
                 span,
+                unsigned_vector,
                 operand_ty,
             }) => {
                 let op = op.clone();
@@ -724,6 +726,7 @@ impl<'a> TypeChecker<'a> {
                         op,
                         rhs: Box::new(rhs.clone()),
                         span,
+                        unsigned_vector: false,
                         operand_ty: None,
                     });
                     *stmt = Statement::Assign(AssignStmt::new(lhs.clone(), value, span));
@@ -732,7 +735,13 @@ impl<'a> TypeChecker<'a> {
                     *stmt = Statement::ExprStmt(ExprStmtStmt::new(call, true, span));
                     self.check_statement(stmt, return_type, consume);
                 } else {
-                    self.check_assign_stmt(lhs, Some(&op), rhs, consume, Some(operand_ty));
+                    self.check_assign_stmt(
+                        lhs,
+                        Some(&op),
+                        rhs,
+                        consume,
+                        Some((operand_ty, unsigned_vector)),
+                    );
                 }
             }
             Statement::Return(ret) => {
@@ -1746,6 +1755,7 @@ impl<'a> TypeChecker<'a> {
                     Span::default(),
                 ))),
                 span: Span::default(),
+                unsigned_vector: false,
                 operand_ty: None,
             })
         });
@@ -2621,7 +2631,7 @@ impl<'a> TypeChecker<'a> {
         op: Option<&BinaryOp>,
         rhs: &mut Expr,
         consume: bool,
-        operand_ty: Option<&mut Option<crate::syntax::ElementType>>,
+        operand_ty: Option<(&mut Option<crate::syntax::ElementType>, &mut bool)>,
     ) -> bool {
         self.strip_tensor_deref_at_root(lhs);
         // Assigning to a moved variable gives it a value again. A write does not read what
@@ -2700,8 +2710,11 @@ impl<'a> TypeChecker<'a> {
 
         // Recorded for code generation, as for a plain binary operator: `/=`, `%=` and
         // `>>=` need the sign that an MLIR integer does not carry.
-        if let (Some(slot), Type::Scalar(e)) = (operand_ty, &lhs_ty) {
-            *slot = Some(e.clone());
+        if let Some((slot, unsigned_vector)) = operand_ty {
+            *unsigned_vector = matches!(&lhs_ty, Type::Simd(e, _) if e.is_unsigned_int());
+            if let Type::Scalar(e) = &lhs_ty {
+                *slot = Some(e.clone());
+            }
         }
 
         // Determine target name for NLL
@@ -2949,6 +2962,7 @@ impl<'a> TypeChecker<'a> {
                 op: op.clone(),
                 rhs: Box::new(rhs.clone()),
                 span: Span::default(),
+                unsigned_vector: matches!(&lhs_ty, Type::Simd(e, _) if e.is_unsigned_int()),
                 operand_ty: match &lhs_ty {
                     Type::Scalar(elem) => Some(elem.clone()),
                     _ => None,
@@ -4871,6 +4885,7 @@ impl<'a> TypeChecker<'a> {
                     op: op.clone(),
                     rhs: Box::new(rhs.clone()),
                     span: *span,
+                    unsigned_vector: false,
                     operand_ty: None,
                 });
                 self.eval_statement(

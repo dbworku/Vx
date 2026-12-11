@@ -85,6 +85,8 @@ pub struct DuplicateDecl {
 }
 
 pub struct GlobalAstEnv<'a> {
+    /// A portable library has no target pointer size during compile-time evaluation.
+    pub pointer_bytes: Option<usize>,
     pub structs: HashMap<crate::symbol::Symbol, &'a StructDecl>,
     #[allow(clippy::type_complexity)]
     pub enums: HashMap<crate::symbol::Symbol, &'a EnumDecl>,
@@ -227,6 +229,7 @@ impl<'a> GlobalAstEnv<'a> {
 
     pub fn build_from_refs(modules: &[&'a Program]) -> Self {
         let mut env = Self {
+            pointer_bytes: Some(std::mem::size_of::<usize>()),
             structs: HashMap::new(),
             enums: HashMap::new(),
             traits: HashMap::new(),

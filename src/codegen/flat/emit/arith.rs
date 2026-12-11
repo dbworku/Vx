@@ -126,20 +126,12 @@ impl FnEmit<'_> {
             (Some(Some(va)), Some(Some(vb))) if va == vb => Some(va.clone()),
             _ => None,
         } {
-            let op = match (ins.opcode, vecty.elem().is_float()) {
-                (Opcode::Add, true) => "arith.addf",
-                (Opcode::Sub, true) => "arith.subf",
-                (Opcode::Mul, true) => "arith.mulf",
-                (Opcode::Div, true) => "arith.divf",
-                (Opcode::Add, false) => "arith.addi",
-                (Opcode::Sub, false) => "arith.subi",
-                (Opcode::Mul, false) => "arith.muli",
-                // The checker allows these on lanes of integers or bools only.
-                (Opcode::BitAnd, false) => "arith.andi",
-                (Opcode::BitOr, false) => "arith.ori",
-                (Opcode::BitXor, false) => "arith.xori",
+            match ins.opcode {
+                Opcode::Add | Opcode::Sub | Opcode::Mul | Opcode::Div => {}
+                Opcode::BitAnd | Opcode::BitOr | Opcode::BitXor if !vecty.elem().is_float() => {}
                 _ => return Err(crate::emitter_gap!()),
-            };
+            }
+            let op = arith_op(ins.opcode, vecty.elem()).ok_or(crate::emitter_gap!())?;
             let a = &self.names[ins.operand1.0 as usize];
             let b = &self.names[ins.operand2.0 as usize];
             let n = format!("%v{idx}");
@@ -528,35 +520,32 @@ impl FnEmit<'_> {
         Ok(())
     }
 
-    // Arithmetic negation `-x` (#214). `type_idx` is the result (= operand) scalar type. Float
-    // → `arith.negf`; integers have no `negi`, so `0 - x` via `arith.subi`.
+    // Float negation flips the sign bit. Integer negation subtracts from zero at the lane width.
     pub(crate) fn op_neg(&mut self, idx: usize, ins: &HirInstruction) -> Lowered<()> {
-        if let Some(Some(ma)) = self.mem_of.get(ins.operand1.0 as usize).cloned() {
+        let src = ins.operand1.0 as usize;
+        if let Some(Some(ma)) = self.mem_of.get(src).cloned() {
             return self.op_neg_tensor(idx, ins, &ma);
         }
-        let e = elem_of_gid(
-            *self
-                .types
-                .get(ins.type_idx.0 as usize)
-                .ok_or(crate::emitter_gap!())?,
-        )
-        .ok_or(crate::emitter_gap!())?;
-        let mt = mlir_scalar(&e).ok_or(crate::emitter_gap!())?;
-        let a = self
-            .names
-            .get(ins.operand1.0 as usize)
-            .ok_or(crate::emitter_gap!())?
-            .clone();
-        let n = format!("%v{idx}");
-        if e.is_float() {
-            self.body += &format!("  {n} = arith.negf {a} : {mt}\n");
+        let (ty, float, zero) = if let Some(v) = self.vec_of.get(src).cloned().flatten() {
+            let result = (v.to_string(), v.elem().is_float(), "dense<0>");
+            self.vec_of[idx] = Some(v);
+            result
         } else {
-            let z = format!("%z{idx}");
-            self.body += &format!("  {z} = arith.constant 0 : {mt}\n");
-            self.body += &format!("  {n} = arith.subi {z}, {a} : {mt}\n");
+            let e = self.ty_at(ins.type_idx.0).ok_or(crate::emitter_gap!())?;
+            let ty = mlir_scalar(&e).ok_or(crate::emitter_gap!())?;
+            let float = e.is_float();
+            self.etypes[idx] = Some(e);
+            (ty.to_string(), float, "0")
+        };
+        let a = self.names.get(src).ok_or(crate::emitter_gap!())?;
+        let n = format!("%v{idx}");
+        if float {
+            self.body += &format!("  {n} = arith.negf {a} : {ty}\n");
+        } else {
+            self.body += &format!("  %z{idx} = arith.constant {zero} : {ty}\n");
+            self.body += &format!("  {n} = arith.subi %z{idx}, {a} : {ty}\n");
         }
         self.names[idx] = n;
-        self.etypes[idx] = Some(e);
         Ok(())
     }
 

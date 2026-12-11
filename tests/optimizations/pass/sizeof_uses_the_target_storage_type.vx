@@ -1,0 +1,63 @@
+// A pointer occupies four bytes on Wasm32. In a record, the fields also determine its padding.
+// RUN: vxc %s 2>&1 | FileCheck %s
+// RUN: vxc %s --legacy-codegen 2>&1 | FileCheck %s
+// CHECK: {{^}}borrowed 40, folded 40, raw 8, scalar borrow 8{{$}}
+// RUN: bash tests/wasm_sizeof/run.sh vxc %s %t
+
+import core::ptr;
+
+struct Record { link : *mut i32, count : i32 }
+struct Nested { marker : i8, record : Record }
+struct VectorRecord { marker : i8, lanes : <4 x i32>, tail : *mut u8 }
+
+pub extern fn ptr_size() -> i64 { return sizeof<*const i32>(); }
+
+pub extern fn folded_size(n : i64) -> i64 {
+  let size = comptime { sizeof<*const i32>() };
+  return n + size;
+}
+
+pub extern fn record_size() -> i64 { return sizeof<Record>(); }
+
+pub extern fn nested_size() -> i64 { return sizeof<Nested>(); }
+
+pub extern fn padded_size() -> i64 { return sizeof<VectorRecord>(); }
+
+pub extern fn tensor_size() -> i64 { return sizeof<Tensor<i32, [4]>>(); }
+
+pub extern fn write_two(dst : *mut *mut i32) -> void {
+  unsafe { write_bytes(dst, 170u8, 2usize); }
+}
+
+pub extern fn copy_two(src : *const *mut i32, dst : *mut *mut i32) -> void {
+  unsafe { copy_nonoverlapping(src, dst, 2usize); }
+}
+
+pub extern fn move_two(src : *const *mut i32, dst : *mut *mut i32) -> void {
+  unsafe { copy(src, dst, 2usize); }
+}
+
+pub extern fn copy_records(src : *const Record, dst : *mut Record) -> void {
+  unsafe { copy_nonoverlapping(src, dst, 2usize); }
+}
+
+pub extern fn borrowed_tensor_size() -> i64 { return sizeof<&Tensor<i32, [4]>>(); }
+
+pub extern fn folded_borrow_size(n : i64) -> i64 {
+  let bytes = comptime { sizeof<&Tensor<i32, [4]>>() };
+  return n + bytes;
+}
+
+pub extern fn tensor_pointer_size() -> i64 { return sizeof<*const Tensor<i32, [4]>>(); }
+
+pub extern fn scalar_borrow_size() -> i64 { return sizeof<&i32>(); }
+
+pub extern fn copy_borrowed_tensor(src : *const &Tensor<i32, [4]>, dst : *mut &Tensor<i32, [4]>) -> void {
+  unsafe { copy_nonoverlapping(src, dst, 1usize); }
+}
+
+fn main() -> i32 {
+  println!("borrowed {}, folded {}, raw {}, scalar borrow {}", borrowed_tensor_size(),
+           folded_borrow_size(0), tensor_pointer_size(), scalar_borrow_size());
+  return 0;
+}

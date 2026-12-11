@@ -37,6 +37,7 @@ thread_local! {
 pub(crate) struct ComptimeObservation {
     pub outcome: ComptimeEvalOutcome,
     pub escaping_write: Option<Symbol>,
+    pub needs_pointer_size_at: Option<Span>,
     pub call_depth_exceeded: bool,
     /// Whether the block made more calls than `MAX_COMPTIME_CALLS`.
     pub call_limit_reached: bool,
@@ -127,6 +128,8 @@ pub(crate) struct ComptimeInterpreter<'graph, 'bodies> {
     function_bodies: ComptimeFunctionBodies<'bodies>,
     transfer_cost_graph: &'graph TransferCostGraph,
     active_topology: Topology,
+    pub(crate) pointer_bytes: Option<usize>,
+    needs_pointer_size_at: Option<Span>,
     context: ComptimeEvalContext,
     /// The byte buffers this block has made, one per string literal it evaluated, indexed by
     /// `Value::Ptr::block`. They last as long as the block, and calls share them.
@@ -178,6 +181,8 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
             function_bodies,
             transfer_cost_graph,
             active_topology,
+            pointer_bytes: Some(std::mem::size_of::<usize>()),
+            needs_pointer_size_at: None,
             context,
             heap: Vec::new(),
             heap_bytes: 0,
@@ -211,6 +216,7 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
                 Err(_) => ComptimeObservation {
                     outcome: ComptimeEvalOutcome::refusal(),
                     escaping_write: None,
+                    needs_pointer_size_at: None,
                     call_depth_exceeded: false,
                     call_limit_reached: false,
                     check_problems: Vec::new(),
@@ -237,6 +243,7 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
         ComptimeObservation {
             outcome,
             escaping_write: self.context.escaping_write().cloned(),
+            needs_pointer_size_at: self.needs_pointer_size_at,
             call_depth_exceeded: self.context.call_depth_exceeded(),
             call_limit_reached: CALLS.get() > crate::hir::check_state::MAX_COMPTIME_CALLS,
             check_problems: self.context.check_problems().to_vec(),
@@ -2418,7 +2425,15 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
                 // because the legacy evaluator happens to continue to a later tail.
                 self.refusal_after(values)
             }
-            Expr::SizeOf(size) => comptime_sizeof_bytes(&size.target_ty)
+            Expr::SizeOf(size)
+                if self.pointer_bytes.is_none()
+                    && (size.target_ty.is_pointer_sized()
+                        || size.target_ty.borrowed_tensor_rank().is_some()) =>
+            {
+                self.needs_pointer_size_at = Some(size.span);
+                ComptimeEvalOutcome::refusal()
+            }
+            Expr::SizeOf(size) => comptime_sizeof_bytes(&size.target_ty, self.pointer_bytes)
                 .map(Value::Int)
                 .map(ComptimeEvalOutcome::known)
                 .unwrap_or_else(ComptimeEvalOutcome::refusal),
@@ -2882,12 +2897,15 @@ impl<'graph, 'bodies> ComptimeInterpreter<'graph, 'bodies> {
 /// The `sizeof<T>()` subset whose layout is available without the code generator's nominal-type
 /// registry. It deliberately uses the shared scalar layout table so comptime and lowering agree
 /// for every scalar width, including sub-byte scalar spellings that round up to one byte.
-fn comptime_sizeof_bytes(ty: &Type) -> Option<i64> {
+fn comptime_sizeof_bytes(ty: &Type, pointer_bytes: Option<usize>) -> Option<i64> {
+    if let Some(rank) = ty.borrowed_tensor_rank() {
+        return Some(crate::layout::tensor_descriptor_bytes_on_target(rank, pointer_bytes?) as i64);
+    }
     match ty {
         Type::Scalar(element) => {
             crate::layout::scalar_size_align(element).map(|(size, _)| size as i64)
         }
-        Type::Pointer(..) | Type::Borrow { .. } | Type::Ref(..) => Some(8),
+        ty if ty.is_pointer_sized() => pointer_bytes.map(|bytes| bytes as i64),
         _ => None,
     }
 }

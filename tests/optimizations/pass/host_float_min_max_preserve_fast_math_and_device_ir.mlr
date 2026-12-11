@@ -1,0 +1,36 @@
+// RUN: vx-opt %s --pass-pipeline='builtin.module(vx-lower-host-float-min-max)' | FileCheck %s
+module {
+  // CHECK-LABEL: func.func @scalar
+  // CHECK: llvm.intr.maximum({{.*}}) {fastmathFlags = #llvm.fastmath<nnan, nsz>}
+  func.func @scalar(%a: f32, %b: f32) -> f32 {
+    %r = arith.maximumf %a, %b fastmath<nnan,nsz> : f32
+    return %r : f32
+  }
+  // CHECK-LABEL: func.func @matrix
+  // CHECK-COUNT-2: llvm.intr.minimum
+  func.func @matrix(%a: vector<2x4xf32>, %b: vector<2x4xf32>) -> vector<2x4xf32> {
+    %r = arith.minimumf %a, %b : vector<2x4xf32>
+    return %r : vector<2x4xf32>
+  }
+  // A later target-specific pass can still legalize a scalable outer dimension.
+  // CHECK-LABEL: func.func @scalable_outer
+  // CHECK: arith.minimumf
+  func.func @scalable_outer(%a: vector<[2]x4xf32>, %b: vector<[2]x4xf32>) -> vector<[2]x4xf32> {
+    %r = arith.minimumf %a, %b : vector<[2]x4xf32>
+    return %r : vector<[2]x4xf32>
+  }
+  // CHECK-LABEL: func.func @narrow
+  // CHECK: arith.maximumf
+  func.func @narrow(%a: bf16, %b: bf16) -> bf16 {
+    %r = arith.maximumf %a, %b : bf16
+    return %r : bf16
+  }
+  // CHECK-LABEL: gpu.module @device
+  // CHECK: arith.minimumf
+  gpu.module @device {
+    gpu.func @keep_min(%a: vector<4xf32>, %b: vector<4xf32>) -> vector<4xf32> {
+      %r = arith.minimumf %a, %b : vector<4xf32>
+      gpu.return %r : vector<4xf32>
+    }
+  }
+}

@@ -199,7 +199,7 @@ pub fn lower_to_llvm<'c>(context: &'c Context, module: &mut Module<'c>) -> Resul
     // the note on the copy of this pipeline in src/driver.rs. `vx-expand-narrow-floats` also runs
     // first, before a pass folds a conversion of a constant with MLIR's own rounding.
     let mut pipeline =
-        "builtin.module(vx-expand-narrow-floats,vx-count-callbacks,vx-libc-externs-to-llvm,vx-check-tensor-allocs,convert-vx-to-standard,vx-remove-unseen-drop-scopes,vx-check-integer-division,vx-check-tensor-sizes,vx-reorderable-reductions,vx-expand-narrow-floats,arith-expand{include-f8e8m0=true},vx-to-llvm,arith-expand{include-bf16=true},".to_string();
+        "builtin.module(vx-expand-narrow-floats,vx-count-callbacks,vx-libc-externs-to-llvm,vx-check-tensor-allocs,vx-check-integer-division{vectors-only=true},convert-vx-to-standard,vx-remove-unseen-drop-scopes,vx-check-integer-division,vx-check-tensor-sizes,vx-reorderable-reductions,vx-expand-narrow-floats,vx-lower-host-float-min-max,arith-expand{include-f8e8m0=true},vx-to-llvm,arith-expand{include-bf16=true},".to_string();
     // `vx-libc-externs-to-llvm` makes a program's `malloc` and `free` the `llvm.func` that
     // the task lowering and finalize-memref-to-llvm reuse, so neither declares a second one.
     // symbol-dce drops the declarations that nothing calls.
@@ -212,7 +212,7 @@ pub fn lower_to_llvm<'c>(context: &'c Context, module: &mut Module<'c>) -> Resul
     pipeline.push_str(crate::driver::LINALG_TO_LOOPS);
     pipeline.push_str(",func.func(lower-affine),convert-scf-to-cf,vx-expand-strided-metadata,func.func(vx-promote-buffers-to-stack),func.func(vx-normalize-stack-buffers),func.func(lower-affine),");
     pipeline.push_str(crate::driver::VECTOR_TO_LLVM);
-    pipeline.push_str(",vx-check-heap-allocs,finalize-memref-to-llvm,convert-func-to-llvm,convert-index-to-llvm,convert-math-to-llvm,convert-math-to-libm,convert-func-to-llvm,vx-lower-host-asserts,convert-cf-to-llvm,convert-arith-to-llvm,convert-ub-to-llvm,reconcile-unrealized-casts,vx-c-abi,vx-lifetime-markers-on-allocas,vx-hide-program-symbols,vx-probe-stack,vx-order-relaxed-reads)");
+    pipeline.push_str(",vx-check-heap-allocs,finalize-memref-to-llvm,convert-func-to-llvm,convert-index-to-llvm,convert-math-to-llvm,convert-math-to-libm,convert-func-to-llvm,vx-lower-host-asserts,convert-cf-to-llvm,convert-arith-to-llvm,convert-ub-to-llvm,reconcile-unrealized-casts,vx-c-abi,vx-legalize-wasm-bitmasks,vx-lifetime-markers-on-allocas,vx-hide-program-symbols,vx-probe-stack,vx-order-relaxed-reads)");
 
     melior::utility::parse_pass_pipeline(pass_manager.as_operation_pass_manager(), &pipeline)
         .map_err(|e| format!("Failed to parse pass pipeline: {}", e))?;

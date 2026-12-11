@@ -1,0 +1,20 @@
+// LLVM must receive the flags from each host in source order.
+// A misspelled Wasm feature must stop compilation even when the program uses no SIMD operations.
+//
+// RUN: echo 'Topology Host { arch: wasm32, features: [simd128, relaxed-simd, -relaxed-simd, +relaxed-simd], memory: Memory::CPU_DRAM }' > %t.wasm.vx
+// RUN: echo 'Topology Host { arch: x86_64, features: [sse4.1, slow-3ops-lea], memory: Memory::CPU_DRAM }' > %t.x86.vx
+// RUN: echo 'Topology Host { arch: wasm32, features: [relaxed_simd], memory: Memory::CPU_DRAM }' > %t.bad.vx
+// RUN: echo 'Topology Host { arch: wasm32, features: [simd128 -relaxed-simd], memory: Memory::CPU_DRAM }' > %t.nocomma.vx
+// RUN: vxc --host %t.wasm.vx --emit-llvm %s | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=WASM
+// RUN: vxc --legacy-codegen --host %t.wasm.vx --emit-llvm %s | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=WASM
+// RUN: vxc --host %t.x86.vx --emit-llvm %s | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=X86
+// RUN: not vxc --host %t.bad.vx --emit-llvm %s 2>&1 | FileCheck %s --check-prefix=SPELLING
+// RUN: not vxc --host %t.nocomma.vx --emit-llvm %s 2>&1 | FileCheck %s --check-prefix=COMMA
+// WASM: "target-features"="+simd128,+relaxed-simd,-relaxed-simd,+relaxed-simd"
+// X86: "target-features"="+sse4.1,+slow-3ops-lea"
+// SPELLING: unknown Wasm target feature 'relaxed_simd'. Use 'relaxed-simd'
+// COMMA: Expected ']' after features list
+
+fn main() -> i32 {
+  return 0;
+}

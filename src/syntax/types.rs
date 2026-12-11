@@ -1041,6 +1041,26 @@ pub fn mangle_method(
 }
 
 impl Type {
+    /// A borrow of a tensor carries its descriptor, including its sizes and strides.
+    pub(crate) fn borrowed_tensor_rank(&self) -> Option<usize> {
+        let Self::Borrow { inner, .. } = self else {
+            return None;
+        };
+        let Self::Tensor(_, dims, _) = inner.as_ref() else {
+            return None;
+        };
+        Some(dims.len())
+    }
+
+    /// The types whose standalone `sizeof` is one target pointer.
+    pub(crate) fn is_pointer_sized(&self) -> bool {
+        match self {
+            Self::Borrow { .. } => self.borrowed_tensor_rank().is_none(),
+            Self::Pointer(..) | Self::Ref(..) | Self::Function(..) => true,
+            _ => false,
+        }
+    }
+
     /// The name of the struct or enum that this type names, and its type arguments: `Vec` and
     /// `[i32]` for `Vec<i32>`. `None` for any other type.
     pub fn nominal_with_args(&self) -> Option<(&Symbol, &[Type])> {

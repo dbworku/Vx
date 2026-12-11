@@ -1,0 +1,26 @@
+// RUN: vx-opt --pass-pipeline='builtin.module(vx-to-llvm)' %s | FileCheck %s
+module attributes {llvm.target_triple = "wasm32-unknown-unknown", vx.cpu_features = ["+simd128"]} {
+  // CHECK-LABEL: llvm.func @host_and_device
+  // CHECK: arith.cmpi slt
+  // CHECK: gpu.launch
+  // CHECK: arith.cmpi ult
+  llvm.func @host_and_device(%x: vector<2xi64>, %y: vector<2xi64>, %out: !llvm.ptr) -> vector<2xi1> {
+    %host = arith.cmpi ult, %x, %y : vector<2xi64>
+    %c1 = arith.constant 1 : index
+    gpu.launch blocks(%bx, %by, %bz) in (%gx = %c1, %gy = %c1, %gz = %c1)
+               threads(%tx, %ty, %tz) in (%sx = %c1, %sy = %c1, %sz = %c1) {
+      %device = arith.cmpi ult, %x, %y : vector<2xi64>
+      llvm.store %device, %out : vector<2xi1>, !llvm.ptr
+      gpu.terminator
+    }
+    llvm.return %host : vector<2xi1>
+  }
+  // CHECK-LABEL: module @native
+  // CHECK: arith.cmpi uge
+  module @native attributes {llvm.target_triple = "aarch64-unknown-linux-gnu"} {
+    func.func @order(%x: vector<2xi64>, %y: vector<2xi64>) -> vector<2xi1> {
+      %m = arith.cmpi uge, %x, %y : vector<2xi64>
+      return %m : vector<2xi1>
+    }
+  }
+}

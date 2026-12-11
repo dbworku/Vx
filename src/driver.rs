@@ -681,12 +681,13 @@ impl CompilerDriver {
             let reported =
                 crate::pipeline::Reported::OnlyEntry(self.module_loader().root_name(filename));
             // A failed check ends with the line the sequential driver prints, with the file.
-            let text = crate::pipeline::compile_modules_mlir_in(
+            let text = crate::pipeline::compile_modules_mlir_for_target(
                 programs,
                 sched,
                 intern_mode,
                 self.options.auto_schedule_levels(),
                 reported,
+                self.comptime_pointer_bytes(host_decl.as_ref())?,
             )
             .map_err(|e| match e {
                 crate::pipeline::PipelineError::Failed { count, .. } => format!(
@@ -1311,6 +1312,8 @@ impl CompilerDriver {
             env_progs.push(p);
         }
         let mut env = GlobalAstEnv::build(&env_progs);
+        let host = Self::host_decl_of(env_progs.iter());
+        env.pointer_bytes = self.comptime_pointer_bytes(host.as_ref())?;
         // The entry module was pushed signature-stripped; refill its return-provenance summaries
         // from the full module so intra-module calls get per-parameter precision (#243). The
         // imported `other_asts` were pushed with bodies, so `build` already summarized them.
@@ -1623,42 +1626,42 @@ impl CompilerDriver {
         Ok(spawn_pure)
     }
 
-    /// The architecture the module's code is for, taken from the host's declaration.
-    ///
-    /// Identified by what it *is* rather than by which file it came from: the host is the
-    /// topology whose memory is host memory. That holds for a `--host` file and for the
-    /// `--host default` declaration synthesised from the compiling machine, so there is
-    /// one rule and no special case.
-    ///
-    /// More than one module can declare such a topology -- `--machine fleet/h100.vx --host
-    /// default` gives two -- so the candidates are put in a defined order before one is picked,
-    /// and the order is a property of the modules rather than of how the caller collected them.
-    /// One caller walks a `HashMap` and the other a `Vec`, and reading the first match out of
-    /// either used to stamp a different target triple on the same program from one run to the
-    /// next, and a different one again under `-j`.
-    /// The target the run and object paths build for: what a `--host` file declares.
-    ///
-    /// `host_decl` can also name a topology the *program* declares -- `host_decl_of`
-    /// prefers a declared host over the synthesised native one, and a program that
-    /// declares a `spirv64` device answers it. That derivation exists for the triple
-    /// `emit-llvm` stamps, not for machine code: without a `--host` file naming
-    /// one, there is no declaration to build for, so run and object build for the
-    /// machine vxc runs on, as they always have. `--host default` is not a declaration
-    /// either: the native path in jit.rs keeps today's behavior for it.
-    fn declared_build_target(
+    /// Resolve the host before dialect lowering selects target instructions. EmitLlvm
+    /// also accepts a host declared in the source. Machine-code actions use a
+    /// declared target only when the caller requested one through a host file.
+    fn lowering_target(
         &self,
         host_decl: Option<&HostDecl>,
     ) -> Result<Option<crate::arch::TargetSpec>, String> {
-        let named = self.options.host.as_deref().is_some_and(|h| h != "default");
-        if named {
-            host_decl
-                .map(|d| {
-                    crate::arch::TargetSpec::from_declared(&d.arch, d.isa.as_deref(), &d.features)
-                })
-                .transpose()
-        } else {
-            Ok(None)
+        let named_host = self.options.host.as_deref().is_some_and(|h| h != "default");
+        match self.options.action {
+            Action::EmitLlvm => (),
+            Action::RunJit | Action::EmitObj | Action::EmitExe if named_host => (),
+            Action::EmitMlir
+                if named_host
+                    && host_decl.is_some_and(|h| crate::arch::base_for_arch(&h.arch).is_some()) =>
+            {
+                ()
+            }
+            _ => return Ok(None),
         }
+        host_decl
+            .map(|d| crate::arch::TargetSpec::from_declared(&d.arch, d.isa.as_deref(), &d.features))
+            .transpose()
+    }
+
+    fn comptime_pointer_bytes(&self, host: Option<&HostDecl>) -> Result<Option<usize>, String> {
+        // A serialized function can run on different targets. Its compile-time branches must
+        // not bake in the pointer size of the computer that wrote the library.
+        if self.options.action == Action::EmitInterface {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.lowering_target(host)?
+                .map_or(std::mem::size_of::<usize>(), |target| {
+                    target.pointer_bytes()
+                }),
+        ))
     }
 
     /// The architecture the module's code is for, taken from the host's declaration.
@@ -1834,6 +1837,7 @@ impl CompilerDriver {
                 interfaces,
                 matches!(self.options.action, Action::EmitPtx | Action::EmitMsl),
                 self.options.auto_schedule_levels(),
+                self.comptime_pointer_bytes(host_decl.as_ref())?,
                 spawn_pure,
             )?
         };
@@ -1928,6 +1932,34 @@ impl CompilerDriver {
                 | Action::EmitPtx
                 | Action::EmitMsl
         );
+        let target = self.lowering_target(host_decl)?;
+        let feature_flags = target
+            .as_ref()
+            .and_then(|spec| spec.features.as_ref())
+            .map(|flags| {
+                let attrs = flags
+                    .split(',')
+                    .map(|f| StringAttribute::new(context, f).into())
+                    .collect::<Vec<_>>();
+                ArrayAttribute::new(context, &attrs)
+            });
+        if let Some(spec) = &target {
+            let mut op = module.as_operation_mut();
+            op.set_attribute(
+                "llvm.target_triple",
+                StringAttribute::new(context, spec.triple).into(),
+            );
+            op.set_attribute(
+                "llvm.data_layout",
+                StringAttribute::new(context, spec.data_layout).into(),
+            );
+            if let Some(cpu) = &spec.cpu {
+                op.set_attribute("vx.cpu", StringAttribute::new(context, cpu).into());
+            }
+            if let Some(flags) = feature_flags {
+                op.set_attribute("vx.cpu_features", flags.into());
+            }
+        }
         let pipeline_str = get_optimization_pipeline(
             self.options.opt_level,
             llvm_lower,
@@ -1985,98 +2017,32 @@ impl CompilerDriver {
 
         match self.options.action {
             Action::EmitMlir | Action::EmitLlvm => {
-                // `--emit-llvm` alone prints the portable, target-independent LLVM-dialect
-                // MLIR. Asking for a concrete backend (`--target`) means you want real IR for
-                // it: set that target's triple / data layout as real module attributes (which
-                // `mlir-translate` propagates to the `.ll`) and translate to actual `.ll`.
-                // The module's triple and data layout come from the *host*: `main`, the
-                // dispatch calls and the outlined kernels' C interfaces are all code for the
-                // machine the program runs on. A device's `arch:` describes an offload
-                // target and belongs on a `gpu.module`, not here (#251).
-                //
-                // There is no `--target` to disagree with this. The one there used to be
-                // tagged the whole module with whatever it was given -- `--target nvptx64`
-                // stamped `nvptx64-nvidia-cuda` onto a module containing `main`, which NVPTX
-                // has no notion of.
-                if self.options.action == Action::EmitLlvm {
-                    // The target of the module is what the host model answers: the `--host`
-                    // file, or a host the program itself declares. An arch no target has
-                    // (`applegpu`, `spirv64`) is refused rather than defaulted to the
-                    // native one, with the same message every action that builds for a
-                    // declared host gives.
-                    if let Some(d) = host_decl {
-                        let spec = crate::arch::TargetSpec::from_declared(
-                            &d.arch,
-                            d.isa.as_deref(),
-                            &d.features,
-                        )?;
-                        module.as_operation_mut().set_attribute(
-                            "llvm.target_triple",
-                            melior::ir::attribute::StringAttribute::new(context, spec.triple)
-                                .into(),
-                        );
-                        module.as_operation_mut().set_attribute(
-                            "llvm.data_layout",
-                            melior::ir::attribute::StringAttribute::new(context, spec.data_layout)
-                                .into(),
-                        );
-
-                        if let Some(features) = &spec.features {
-                            let pair = ArrayAttribute::new(
-                                context,
-                                &[
-                                    StringAttribute::new(context, "target-features").into(),
-                                    StringAttribute::new(context, features).into(),
-                                ],
-                            );
-                            // The same pair in its MLIR text, for splicing into a
-                            // passthrough that already carries attributes.
-                            let pair_text = format!("[\"target-features\", \"{features}\"]");
-                            let triple = spec.triple;
-
-                            let mut next = module.body().first_operation_mut();
-                            while let Some(mut op) = next {
-                                next = op.next_in_block_mut();
-                                if op.name().as_string_ref().as_str() != Ok("llvm.func") {
-                                    continue;
+                // External llc gets its CPU and features from the exported functions.
+                // An intrinsic selected from the CPU alone still requires that CPU
+                // when the module is translated and compiled without extra flags.
+                if let Some(spec) = target {
+                    let cpu = spec
+                        .cpu
+                        .as_deref()
+                        .map(|name| StringAttribute::new(context, name));
+                    let features = feature_flags
+                        .map(|flags| {
+                            let attr = format!("#llvm.target_features<{flags}>");
+                            melior::ir::Attribute::parse(context, &attr).ok_or_else(|| {
+                                format!("invalid LLVM target features for {}: {attr}", spec.triple)
+                            })
+                        })
+                        .transpose()?;
+                    if cpu.is_some() || features.is_some() {
+                        let mut next = module.body().first_operation_mut();
+                        while let Some(mut op) = next {
+                            next = op.next_in_block_mut();
+                            if op.name().as_string_ref().as_str() == Ok("llvm.func") {
+                                if let Some(cpu) = cpu {
+                                    op.set_attribute("target_cpu", cpu.into());
                                 }
-                                match op.attribute("passthrough") {
-                                    Err(_) => {
-                                        op.set_attribute(
-                                            "passthrough",
-                                            ArrayAttribute::new(context, &[pair.into()]).into(),
-                                        );
-                                    }
-                                    Ok(existing) => {
-                                        // melior 0.27's ArrayAttribute::try_from checks
-                                        // `is_dense_i64_array`, so it refuses every real
-                                        // array attribute; the elements cannot be read
-                                        // through it. The attribute renders to its own MLIR
-                                        // text, so splice the pair in before the last `]` of
-                                        // the outermost array and re-parse. One bracket, so
-                                        // a nested pair such as `["probe-stack",
-                                        // "inline-asm"]` stays a pair.
-                                        let text = existing.to_string();
-                                        if !(text.starts_with('[') && text.ends_with(']')) {
-                                            return Err(format!(
-                                                "the passthrough of a function of the module \
-                                                 for {triple} is not an array: {text}"
-                                            ));
-                                        }
-                                        let spliced =
-                                            format!("{}, {}]", &text[..text.len() - 1], pair_text);
-                                        op.set_attribute(
-                                            "passthrough",
-                                            melior::ir::Attribute::parse(context, &spliced)
-                                                .ok_or_else(|| {
-                                                    format!(
-                                                        "could not parse the spliced passthrough \
-                                                         of a function of the module for \
-                                                         {triple}: {spliced}"
-                                                    )
-                                                })?,
-                                        );
-                                    }
+                                if let Some(features) = features {
+                                    op.set_attribute("target_features", features);
                                 }
                             }
                         }
@@ -2086,7 +2052,6 @@ impl CompilerDriver {
             }
             Action::RunJit => {
                 let mlir_str = module_text_with_locations(&module)?;
-                let target = self.declared_build_target(host_decl)?;
                 let out = crate::jit::execute_mlir_streams(
                     &mlir_str,
                     self.options.program_args.clone(),
@@ -2142,7 +2107,6 @@ impl CompilerDriver {
                 // were hidden. The engine's machine code shared stack slots also at `-O0`, as
                 // `llc` does only from `-O1` up, so `llc` runs at `-O2` or higher.
                 let mlir_str = module_text_with_locations(&module)?;
-                let target = self.declared_build_target(host_decl)?;
                 let temp_dir = tempfile::tempdir().map_err(|e| e.to_string())?;
                 let obj = crate::jit::compile_mlir_to_object_with_codegen_level(
                     &mlir_str,
@@ -2160,7 +2124,6 @@ impl CompilerDriver {
             }
             Action::EmitExe => {
                 let mlir_str = module_text_with_locations(&module)?;
-                let target = self.declared_build_target(host_decl)?;
                 crate::jit::build_program(
                     &mlir_str,
                     &self.program_path(main_file),
@@ -2189,6 +2152,7 @@ impl CompilerDriver {
         interfaces: &[Vec<u8>],
         describe_params: bool,
         auto_schedule_levels: bool,
+        pointer_bytes: Option<usize>,
         spawn_pure: &std::collections::HashMap<
             crate::symbol::Symbol,
             Option<crate::symbol::Symbol>,
@@ -2236,6 +2200,7 @@ impl CompilerDriver {
         {
             let env_mods = mods.clone();
             let mut env = GlobalAstEnv::build(&env_mods);
+            env.pointer_bytes = pointer_bytes;
             // These bodies were checked before they reached this function, so a call in them may
             // already be rewritten to its instance name (`f32$exp` for `x.exp()`). Walking them
             // can then reach a different answer than the source walk did. The decision about
@@ -2553,6 +2518,9 @@ fn get_optimization_pipeline(
         // Before `convert-vx-to-standard`, so pattern folding does not truncate a wide
         // `index_cast` into a constant before the pass checks it.
         passes.push("vx-check-tensor-allocs".to_string());
+        // A vector division can stop the program even when its result is unused.
+        // Check every lane before the greedy rewrites in convert-vx-to-standard.
+        passes.push("vx-check-integer-division{vectors-only=true}".to_string());
         passes.push("convert-vx-to-standard".to_string());
         // After the heap ops become calls of `malloc` and `free`, and before inlining, while each
         // `drop` is still a call between `vx_cancel_off` and `vx_cancel_on`. See the pass.
@@ -2597,6 +2565,7 @@ fn get_optimization_pipeline(
     if llvm_lower {
         // LLVM has no fp8 or fp4 type, so their conversions become integer operations first.
         passes.push("vx-expand-narrow-floats".to_string());
+        passes.push("vx-lower-host-float-min-max".to_string());
         passes.push("arith-expand{include-f8e8m0=true}".to_string());
         // `vx-to-llvm` compiles each NVIDIA GPU kernel, which converts to bf16 with one
         // `cvt.rn.bf16.f32`. After it, a conversion to bf16 on the CPU becomes integer operations
@@ -2660,6 +2629,7 @@ fn get_optimization_pipeline(
         // A struct passed to or from a C function follows the C ABI of the target. See the pass.
         // Keep in sync with the pipeline in src/codegen/mod.rs.
         passes.push("vx-c-abi".to_string());
+        passes.push("vx-legalize-wasm-bitmasks".to_string());
         // After the memref descriptors are LLVM values. See the pass.
         passes.push("vx-lifetime-markers-on-allocas".to_string());
         // A function the program defines is not exported, so a `fn write` cannot replace
@@ -2841,6 +2811,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&prog),
         )
         .expect("no compiler error")
@@ -2858,6 +2829,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&ext),
         )
         .expect("no compiler error")
@@ -2877,6 +2849,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&strukt),
         )
         .expect("no compiler error")
@@ -2892,6 +2865,7 @@ mod flat_codegen_tests {
             &[],
             false,
             false,
+            Some(std::mem::size_of::<usize>()),
             &spawn_pure_of_source(&unknown),
         )
         .expect("no compiler error")

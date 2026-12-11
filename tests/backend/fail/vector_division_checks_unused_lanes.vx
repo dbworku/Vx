@@ -1,0 +1,37 @@
+//===- vector_division_checks_unused_lanes.vx - Vx Compiler --------*- Vx -*-===//
+//
+// Part of the Vx Project, under the Apache License v2.0 with LLVM Exceptions.
+// See LICENSE for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+// RUN: split-file %s %t
+// RUN: env VX_NO_AST_FALLBACK=1 not vxc %t/zero.vx -O3 2>&1 | FileCheck %s --check-prefix=ZERO
+// RUN: not vxc %t/zero.vx --legacy-codegen -O3 2>&1 | FileCheck %s --check-prefix=ZERO
+// RUN: env VX_NO_AST_FALLBACK=1 not vxc %t/overflow.vx -O3 2>&1 | FileCheck %s --check-prefix=OVERFLOW
+// RUN: not vxc %t/overflow.vx --legacy-codegen -O3 2>&1 | FileCheck %s --check-prefix=OVERFLOW
+// ZERO: attempt to divide by zero
+// OVERFLOW: attempt to divide with overflow
+
+//--- zero.vx
+import core::simd;
+
+fn main() -> i32 {
+  let mut divisors : <4 x u32> = splat(1u32);
+  divisors[3] = 0u32;
+  let a : <4 x u32> = splat(8u32);
+  let _ = a / divisors;
+  return 0;
+}
+
+//--- overflow.vx
+import core::simd;
+
+fn main() -> i32 {
+  let mut a : <8 x i16> = splat(8i16);
+  a[5] = -32768i16;
+  let mut b : <8 x i16> = splat(1i16);
+  b[5] = -1i16;
+  let q = a / b;
+  return q[0] as i32;
+}

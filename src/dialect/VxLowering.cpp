@@ -7,6 +7,7 @@
 #include "mlir/Analysis/Liveness.h"
 #include "mlir/CAPI/IR.h"
 #include "mlir/CAPI/Pass.h"
+#include "mlir/Conversion/ArithToLLVM/ArithToLLVM.h"
 #include "mlir/Conversion/LLVMCommon/Pattern.h"
 #include "mlir/Conversion/LLVMCommon/TypeConverter.h"
 #include "mlir/Conversion/Passes.h"
@@ -51,6 +52,7 @@
 #include "mlir/Target/LLVM/NVVM/Target.h"
 #include "mlir/Target/LLVMIR/Dialect/All.h"
 #include "mlir/Target/LLVMIR/Export.h"
+#include "mlir/Target/LLVMIR/TypeToLLVM.h"
 #include "mlir/Transforms/DialectConversion.h"
 #include "mlir/Transforms/GreedyPatternRewriteDriver.h"
 #include "mlir/Transforms/Inliner.h"
@@ -76,9 +78,11 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/IntrinsicsSPIRV.h"
 #include "llvm/IR/LegacyPassManager.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/PatternMatch.h"
+#include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/FileSystem.h"
@@ -7023,11 +7027,34 @@ static bool isDeviceLowerableDialect(StringRef ns) {
          ns == "vector";
 }
 
-/// Whether the device pipeline can take `op` as it is. `nvvm` ops are PTX
+// Keep wrapping lookups in the vector dialect until the consumer's extracts
+// are folded. A kernel using just one output lane needs one dynamic read.
+static Value expandWrappingLookup(OpBuilder &b, vx::LookupOrZeroOp op) {
+  Location loc = op.getLoc();
+  auto type = cast<VectorType>(op.getType());
+  Value mask = arith::ConstantOp::create(
+      b, loc, type, DenseElementsAttr::get(type, APInt(8, 15)));
+  Value low = arith::AndIOp::create(b, loc, op.getIdx(), mask);
+  Value lanes = op.getTable();
+  for (int64_t k = 0; k < type.getNumElements(); ++k) {
+    Value i = vector::ExtractOp::create(b, loc, low, k);
+    Value at = arith::IndexCastUIOp::create(b, loc, b.getIndexType(), i);
+    Value byte =
+        vector::ExtractOp::create(b, loc, op.getTable(), OpFoldResult(at));
+    lanes = vector::InsertOp::create(b, loc, byte, lanes, k);
+  }
+  return lanes;
+}
+
+/// Whether the device pipeline can take `op` in its device copy. `nvvm` ops are PTX
 /// already. An `llvm` op, such as the `getelementptr` and `load` of a raw
 /// pointer, lowers on the device too, except one that names a symbol: the
 /// symbol is a host function or a host global.
 static bool deviceAcceptsOp(Operation *op) {
+  // core::simd's wrapping lookup expands to portable lane operations in the
+  // device copy. The host copy can still select its native byte shuffle.
+  if (auto lookup = dyn_cast<vx::LookupOrZeroOp>(op))
+    return lookup.getLowNibble();
   Dialect *dialect = op->getDialect();
   if (!dialect)
     return false;
@@ -8101,6 +8128,21 @@ static Value callCFunction(OpBuilder &b, Location loc,
   return call.getNumResults() ? call.getResult() : Value();
 }
 
+static bool isWasm32Host(ModuleOp module) {
+  auto triple = module->getAttrOfType<StringAttr>(
+      LLVM::LLVMDialect::getTargetTripleAttrName());
+  return triple &&
+         llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32;
+}
+
+// libc's write takes size_t and returns ssize_t; the Vx runtime writer uses i64.
+static LLVM::LLVMFunctionType hostWriteType(ModuleOp module) {
+  MLIRContext *ctx = module.getContext();
+  Type size = IntegerType::get(ctx, isWasm32Host(module) ? 32 : 64);
+  return LLVM::LLVMFunctionType::get(
+      size, {IntegerType::get(ctx, 32), LLVM::LLVMPointerType::get(ctx), size});
+}
+
 // A host block of `bytes` at `align`. C11's `aligned_alloc` wants a size that
 // is a multiple of the alignment, so the size is rounded up for it.
 static Value allocateHostBlock(OpBuilder &b, Location loc, ModuleOp module,
@@ -8114,17 +8156,21 @@ static Value allocateHostBlock(OpBuilder &b, Location loc, ModuleOp module,
     Value one = b.create<arith::ConstantIntOp>(loc, i64, 1);
     Value allOnes = b.create<arith::ConstantIntOp>(loc, i64, -1);
     Value mask = b.create<arith::SubIOp>(loc, align, one);
-    Value rounded =
-        b.create<arith::AndIOp>(loc, b.create<arith::AddIOp>(loc, bytes, mask),
-                                b.create<arith::XOrIOp>(loc, mask, allOnes));
+    // Keep an overflowing round-up above UINT32_MAX until the checked
+    // allocator adapter sees it. Wrapping it to zero would allocate too little.
+    Value sum = isWasm32Host(module)
+                    ? LLVM::UAddSat::create(b, loc, bytes, mask).getResult()
+                    : arith::AddIOp::create(b, loc, bytes, mask).getResult();
+    Value rounded = b.create<arith::AndIOp>(
+        loc, sum, b.create<arith::XOrIOp>(loc, mask, allOnes));
     return callCFunction(b, loc,
                          LLVM::lookupOrCreateAlignedAllocFn(b, module, i64),
                          {align, rounded});
   };
   APInt known;
   if (matchPattern(align, m_ConstantInt(&known)))
-    return known.getSExtValue() <= kMallocAlign ? withMalloc(b, loc)
-                                                : withAlignedAlloc(b, loc);
+    return known.ule(kMallocAlign) ? withMalloc(b, loc)
+                                   : withAlignedAlloc(b, loc);
   Value limit = b.create<arith::ConstantIntOp>(loc, i64, kMallocAlign);
   Value small =
       b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule, align, limit);
@@ -8190,8 +8236,8 @@ static LogicalResult lowerHeapOps(ModuleOp module) {
       APInt known;
       Value result;
       if (matchPattern(grow.getAlign(), m_ConstantInt(&known))) {
-        result = known.getSExtValue() <= kMallocAlign ? withRealloc(b, loc)
-                                                      : withCopy(b, loc);
+        result =
+            known.ule(kMallocAlign) ? withRealloc(b, loc) : withCopy(b, loc);
       } else {
         Value limit = b.create<arith::ConstantIntOp>(loc, i64, kMallocAlign);
         Value small = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule,
@@ -9808,6 +9854,47 @@ struct ConvertVxToStandardPass
         }
       }
     }
+    // Includes transitive callees cloned into the device module.
+    gpuModule.walk([](vx::LookupOrZeroOp lookup) {
+      if (!lookup.getLowNibble())
+        return;
+      OpBuilder b(lookup);
+      lookup.getResult().replaceAllUsesWith(expandWrappingLookup(b, lookup));
+      lookup.erase();
+    });
+  }
+
+  static LogicalResult lowerSizes(ModuleOp module) {
+    SmallVector<vx::SizeOfOp> sizes;
+    module.walk([&](vx::SizeOfOp op) { sizes.push_back(op); });
+    if (sizes.empty())
+      return success();
+
+    auto layoutAttr = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getDataLayoutAttrName());
+    auto tripleAttr = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getTargetTripleAttrName());
+    llvm::Triple triple(tripleAttr ? tripleAttr.str()
+                                  : llvm::sys::getProcessTriple());
+    llvm::DataLayout layout(layoutAttr ? layoutAttr.str()
+                                       : triple.computeDataLayout());
+    llvm::LLVMContext ctx;
+    LLVM::TypeToLLVMIRTranslator types(ctx);
+    for (auto op : sizes) {
+      if (!LLVM::isCompatibleType(op.getStorage()))
+        return op.emitOpError("requires an LLVM storage type");
+      auto *type = types.translateType(op.getStorage());
+      if (!type || !type->isSized())
+        return op.emitOpError("requires a type with a known size");
+      auto stride = layout.getTypeAllocSize(type);
+      if (stride.isScalable())
+        return op.emitOpError("requires a fixed-size storage type");
+      OpBuilder b(op);
+      op.replaceAllUsesWith(arith::ConstantIntOp::create(
+          b, op.getLoc(), op.getType(), stride.getFixedValue()).getResult());
+      op.erase();
+    }
+    return success();
   }
 
   void runOnOperation() override {
@@ -9832,6 +9919,8 @@ struct ConvertVxToStandardPass
       return;
     }
 
+    if (failed(lowerSizes(getOperation())))
+      return signalPassFailure();
     lowerHostAllocs(getOperation());
     if (failed(lowerHeapOps(getOperation()))) {
       signalPassFailure();
@@ -11013,72 +11102,340 @@ struct SubgroupScheduleBarrierOpLowering
   }
 };
 
-/// `vx.lookup_or_zero` as one instruction where the target has one with the
-/// same rule: `pshufb` on x86-64 with SSSE3, and `tbl` on AArch64. `tbl` gives
-/// 0 for an index of 16 or more, so an `and` with 0x8F comes first: an index
-/// below 128 becomes one below 16, and the others stay at 128 or more. Any
-/// other target gets one lane at a time and a `select`.
-///
-/// The target is the triple of the module, or else the machine that runs the
-/// compiler. `llc` gets `-mcpu=native`, so SSSE3 is a feature of this machine.
-struct LookupOrZeroOpLowering : public OpRewritePattern<vx::LookupOrZeroOp> {
-  using OpRewritePattern<vx::LookupOrZeroOp>::OpRewritePattern;
+/// Register just the MC tables that describe the host SIMD instructions.
+static void registerSimdTargets() {
+  static const bool registered = [] {
+#ifdef VX_LLVM_HAS_X86_TARGET
+    LLVMInitializeX86TargetInfo();
+    LLVMInitializeX86TargetMC();
+#endif
+#ifdef VX_LLVM_HAS_AARCH64_TARGET
+    LLVMInitializeAArch64TargetInfo();
+    LLVMInitializeAArch64TargetMC();
+#endif
+#ifdef VX_LLVM_HAS_WEBASSEMBLY_TARGET
+    LLVMInitializeWebAssemblyTargetInfo();
+    LLVMInitializeWebAssemblyTargetMC();
+#endif
+    return true;
+  }();
+  (void)registered;
+}
+
+/// LLVM ignores unknown target flags. Stop compilation on misspelled Wasm features.
+static LogicalResult checkWasmFeatures(Location loc,
+                                       ArrayRef<std::string> flags,
+                                       const llvm::MCSubtargetInfo &info) {
+  auto known = [&](StringRef name) {
+    return llvm::any_of(info.getAllProcessorFeatures(),
+                        [&](const auto &f) { return name == f.Key; });
+  };
+  for (const std::string &flag : flags) {
+    StringRef name = StringRef(flag).drop_front(); // flags carry '+' or '-'
+    if (known(name))
+      continue;
+    auto diag = emitError(loc) << "unknown Wasm target feature '" << name << "'";
+    std::string spelling = name.str();
+    std::replace(spelling.begin(), spelling.end(), '_', '-');
+    if (known(spelling))
+      diag << ". Use '" << spelling << "'";
+    return failure();
+  }
+  return success();
+}
+
+/// llc resolves the CPU defaults and ordered feature overrides with the same
+/// MC tables. Only an undeclared host inherits the build machine's features.
+struct SimdTarget {
+  llvm::Triple triple;
+  bool native;
+  bool invalid = false;
+  std::unique_ptr<llvm::MCSubtargetInfo> info;
+
+  explicit SimdTarget(ModuleOp module) {
+    auto name = module->getAttrOfType<StringAttr>(
+        LLVM::LLVMDialect::getTargetTripleAttrName());
+    auto cpu = module->getAttrOfType<StringAttr>("vx.cpu");
+    auto flags = module->getAttrOfType<ArrayAttr>("vx.cpu_features");
+    native = !name && !cpu && !flags;
+    triple = llvm::Triple(name ? name.str() : llvm::sys::getProcessTriple());
+    if (native)
+      return;
+    std::string error;
+    if (const auto *target = llvm::TargetRegistry::lookupTarget(triple, error)) {
+      SmallVector<std::string> features;
+      if (flags)
+        for (Attribute a : flags)
+          if (auto f = dyn_cast<StringAttr>(a)) {
+            StringRef flag = f.getValue();
+            if (!flag.empty())
+              features.push_back(flag.starts_with("+") || flag.starts_with("-")
+                                     ? flag.str() : ("+" + flag).str());
+          }
+      StringRef processor = cpu ? cpu.getValue() : StringRef();
+      std::string featureString = llvm::join(features, ",");
+      bool checkWasm =
+          triple.getArch() == llvm::Triple::wasm32 && !features.empty();
+      info.reset(target->createMCSubtargetInfo(
+          triple, processor, checkWasm ? StringRef() : StringRef(featureString)));
+      if (checkWasm) {
+        if (!info || failed(checkWasmFeatures(module.getLoc(), features, *info))) {
+          info.reset();
+          invalid = true;
+          return;
+        }
+        info->setDefaultFeatures(info->getCPU(), info->getTuneCPU(),
+                                 featureString);
+      }
+    } else if (triple.getArch() == llvm::Triple::wasm32 && flags &&
+               !flags.empty()) {
+      emitError(module.getLoc()) << error;
+      invalid = true;
+    }
+  }
+
+  bool has(StringRef feature) const {
+    if (native) {
+      static const auto features = llvm::sys::getHostCPUFeatures();
+      return features.lookup(feature);
+    }
+    return info && info->checkFeatures(("+" + feature).str());
+  }
+};
+
+// Resolve each module's subtarget once per pass.
+using SimdTargets = llvm::DenseMap<Operation *, SimdTarget>;
+template <class Op> struct SimdLowering : OpRewritePattern<Op> {
+  SimdLowering(MLIRContext *ctx, SimdTargets &targets)
+      : OpRewritePattern<Op>(ctx), targets(targets) {}
+  const SimdTarget &targetOf(Op op) const {
+    auto module = op->template getParentOfType<ModuleOp>();
+    return targets.try_emplace(module.getOperation(), module).first->second;
+  }
+
+private:
+  SimdTargets &targets;
+};
+
+// A single extracted lane can use a scalar load and operation directly.
+static bool usedByOneExtract(Operation *op) {
+  return op->hasOneUse() &&
+         isa<vector::ExtractOp, LLVM::ExtractElementOp>(*op->getUsers().begin());
+}
+
+// Baseline Wasm scalarizes fneg on half and bfloat lanes. Flipping just the
+// sign bit preserves signed zeros and NaN payloads with one v128.xor.
+struct WasmNarrowFloatNeg : OpRewritePattern<arith::NegFOp> {
+  using OpRewritePattern::OpRewritePattern;
+
+  static bool needsLowering(arith::NegFOp op, bool hasFP16) {
+    auto type = dyn_cast<VectorType>(op.getType());
+    if (!type || type.isScalable() || type.getRank() != 1 ||
+        type.getDimSize(0) != 8 || usedByOneExtract(op))
+      return false;
+    Type lane = type.getElementType();
+    return lane.isBF16() || (lane.isF16() && !hasFP16);
+  }
+
+  LogicalResult matchAndRewrite(arith::NegFOp op,
+                                PatternRewriter &rewriter) const override {
+    Location loc = op.getLoc();
+    auto bits = VectorType::get({8}, rewriter.getI16Type());
+    Value input = arith::BitcastOp::create(rewriter, loc, bits, op.getOperand());
+    Value sign = arith::ConstantOp::create(
+        rewriter, loc, bits,
+        DenseElementsAttr::get(bits, APInt::getSignMask(16)));
+    Value neg = arith::XOrIOp::create(rewriter, loc, input, sign);
+    rewriter.replaceOpWithNewOp<arith::BitcastOp>(op, op.getType(), neg);
+    return success();
+  }
+};
+
+// Wasm SIMD orders signed i64 lanes. An unsigned ordering has the same
+// result unless the two sign bits differ. LLVM 22 folds biasing both inputs
+// by the sign bit back to the unsigned comparison and then scalarizes it.
+struct WasmUnsignedI64x2Order : OpRewritePattern<arith::CmpIOp> {
+  using OpRewritePattern::OpRewritePattern;
+
+  static std::optional<arith::CmpIPredicate> signedOrder(arith::CmpIOp op) {
+    auto type = dyn_cast<VectorType>(op.getLhs().getType());
+    if (!type || type.isScalable() || type.getRank() != 1 ||
+        type.getDimSize(0) != 2 || !type.getElementType().isInteger(64))
+      return std::nullopt;
+    if (usedByOneExtract(op))
+      return std::nullopt;
+    using P = arith::CmpIPredicate;
+    switch (op.getPredicate()) {
+    case P::ult:
+      return P::slt;
+    case P::ule:
+      return P::sle;
+    case P::ugt:
+      return P::sgt;
+    case P::uge:
+      return P::sge;
+    default:
+      return std::nullopt;
+    }
+  }
+
+  LogicalResult matchAndRewrite(arith::CmpIOp op,
+                                PatternRewriter &rewriter) const override {
+    auto signedPred = signedOrder(op);
+    if (!signedPred)
+      return failure();
+    Location loc = op.getLoc();
+    // Each operand is read twice. Use the same value for both reads even
+    // if an LLVM input has undefined bits.
+    Value x = LLVM::FreezeOp::create(rewriter, loc, op.getLhs());
+    Value y = LLVM::FreezeOp::create(rewriter, loc, op.getRhs());
+    Value ordered = arith::CmpIOp::create(rewriter, loc, *signedPred, x, y);
+    Value diff = arith::XOrIOp::create(rewriter, loc, x, y);
+    Value zero = arith::getZeroConstant(rewriter, loc, x.getType());
+    Value flip = arith::CmpIOp::create(rewriter, loc, arith::CmpIPredicate::slt,
+                                       diff, zero);
+    rewriter.replaceOpWithNewOp<arith::XOrIOp>(op, ordered, flip);
+    return success();
+  }
+};
+
+static Value byteSplat(OpBuilder &b, Location loc, VectorType type, uint8_t v) {
+  return LLVM::ConstantOp::create(
+      b, loc, type, DenseElementsAttr::get(type, APInt(8, v)));
+}
+
+/// Portable high-bit-zeroing lookup on targets without a byte shuffle.
+static Value expandZeroingLookup(OpBuilder &b, vx::LookupOrZeroOp op) {
+  Location loc = op.getLoc();
+  auto type = cast<VectorType>(op.getType());
+  Value idx = op.getIdx();
+  Value low = LLVM::AndOp::create(b, loc, idx, byteSplat(b, loc, type, 15));
+  Value lanes = LLVM::PoisonOp::create(b, loc, type);
+  for (int64_t k = 0; k < 16; ++k) {
+    Value at = LLVM::ConstantOp::create(b, loc, b.getI64Type(),
+                                        b.getI64IntegerAttr(k));
+    Value i = LLVM::ExtractElementOp::create(b, loc, low, at);
+    Value wide = LLVM::ZExtOp::create(b, loc, b.getI64Type(), i);
+    Value v = LLVM::ExtractElementOp::create(b, loc, op.getTable(), wide);
+    lanes = LLVM::InsertElementOp::create(b, loc, lanes, v, at);
+  }
+  Value zero = byteSplat(b, loc, type, 0);
+  Value high = LLVM::ICmpOp::create(b, loc, LLVM::ICmpPredicate::slt, idx, zero);
+  return LLVM::SelectOp::create(b, loc, high, zero, lanes);
+}
+
+struct LookupOrZeroOpLowering : public SimdLowering<vx::LookupOrZeroOp> {
+  using SimdLowering::SimdLowering;
 
   LogicalResult matchAndRewrite(vx::LookupOrZeroOp op,
                                 PatternRewriter &rewriter) const override {
-    Location loc = op.getLoc();
-    Value table = op.getTable();
-    Value idx = op.getIdx();
+    const SimdTarget &target = targetOf(op);
+    auto arch = target.triple.getArch();
     auto type = cast<VectorType>(op.getType());
-    auto splat = [&](uint8_t v) -> Value {
-      return LLVM::ConstantOp::create(
-          rewriter, loc, type, DenseElementsAttr::get(type, APInt(8, v)));
-    };
-
-    llvm::Triple host(llvm::sys::getProcessTriple());
-    llvm::Triple target = host;
-    auto module = op->getParentOfType<ModuleOp>();
-    if (auto name = module ? module->getAttrOfType<StringAttr>(
-                                 LLVM::LLVMDialect::getTargetTripleAttrName())
-                           : nullptr)
-      target = llvm::Triple(name.getValue());
-
-    if (target.getArch() == llvm::Triple::x86_64 &&
-        host.getArch() == llvm::Triple::x86_64 && hostHasSsse3()) {
-      rewriter.replaceOpWithNewOp<LLVM::CallIntrinsicOp>(
-          op, type, rewriter.getStringAttr("llvm.x86.ssse3.pshuf.b.128"),
-          ValueRange{table, idx});
+    Value index = op.getIdx();
+    bool wrap = op.getLowNibble();
+    StringRef intrinsic;
+    if (arch == llvm::Triple::wasm32 && target.has("relaxed-simd"))
+      intrinsic = "llvm.wasm.relaxed.swizzle";
+    else if (arch == llvm::Triple::wasm32 && target.has("simd128"))
+      intrinsic = "llvm.wasm.swizzle";
+    else if (!wrap && arch == llvm::Triple::aarch64 && target.has("neon"))
+      intrinsic = "llvm.aarch64.neon.tbl1";
+    else if (!wrap && arch == llvm::Triple::x86_64 && target.has("ssse3"))
+      intrinsic = "llvm.x86.ssse3.pshuf.b.128";
+    else {
+      rewriter.replaceOp(op, wrap ? expandWrappingLookup(rewriter, op)
+                                  : expandZeroingLookup(rewriter, op));
       return success();
     }
-    if (target.getArch() == llvm::Triple::aarch64) {
-      Value low = LLVM::AndOp::create(rewriter, loc, idx, splat(0x8F));
-      rewriter.replaceOpWithNewOp<LLVM::CallIntrinsicOp>(
-          op, type, rewriter.getStringAttr("llvm.aarch64.neon.tbl1"),
-          ValueRange{table, low});
-      return success();
+    // Masking gives TBL and both Wasm swizzles an index in 0..15 or
+    // 128..143. Relaxed swizzle has a choice only in 16..127, so every
+    // engine gives the same result. PSHUFB already ignores bits 4-6.
+    if (arch != llvm::Triple::x86_64) {
+      Value mask = byteSplat(rewriter, op.getLoc(), type, wrap ? 0x0F : 0x8F);
+      index = LLVM::AndOp::create(rewriter, op.getLoc(), index, mask);
     }
-
-    Value low = LLVM::AndOp::create(rewriter, loc, idx, splat(15));
-    Value lanes = LLVM::PoisonOp::create(rewriter, loc, type);
-    for (int64_t k = 0; k < 16; ++k) {
-      Value at = LLVM::ConstantOp::create(rewriter, loc, rewriter.getI64Type(),
-                                          rewriter.getI64IntegerAttr(k));
-      Value i = LLVM::ExtractElementOp::create(rewriter, loc, low, at);
-      Value wide =
-          LLVM::ZExtOp::create(rewriter, loc, rewriter.getI64Type(), i);
-      Value v = LLVM::ExtractElementOp::create(rewriter, loc, table, wide);
-      lanes = LLVM::InsertElementOp::create(rewriter, loc, lanes, v, at);
-    }
-    Value zero = splat(0);
-    Value high = LLVM::ICmpOp::create(rewriter, loc, LLVM::ICmpPredicate::slt,
-                                      idx, zero);
-    rewriter.replaceOpWithNewOp<LLVM::SelectOp>(op, high, zero, lanes);
+    rewriter.replaceOpWithNewOp<LLVM::CallIntrinsicOp>(
+        op, type, rewriter.getStringAttr(intrinsic),
+        ValueRange{op.getTable(), index});
     return success();
   }
+};
 
-  static bool hostHasSsse3() {
-    static const bool has = llvm::sys::getHostCPUFeatures().lookup("ssse3");
-    return has;
+// LLVM 21 and 22's Wasm backends reverse the shift operands when packing
+// comparison chunks into i32/i64. LLVM 23 includes llvm-project#190361.
+// Assemble the mask from exact 16-lane Wasm bitmasks before SelectionDAG sees
+// it.
+struct LegalizeWasmBitmasksPass
+    : public PassWrapper<LegalizeWasmBitmasksPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(LegalizeWasmBitmasksPass)
+
+  StringRef getArgument() const override { return "vx-legalize-wasm-bitmasks"; }
+  StringRef getDescription() const override {
+    return "Packs 32- and 64-lane masks using native Wasm SIMD instructions";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<LLVM::LLVMDialect>();
+  }
+  void runOnOperation() override {
+    ModuleOp module = getOperation();
+    if (LLVM_VERSION_MAJOR < 21 || LLVM_VERSION_MAJOR >= 23 ||
+        !isWasm32Host(module)) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    SmallVector<LLVM::BitcastOp> casts;
+    for (auto fn : module.getOps<LLVM::LLVMFuncOp>())
+      fn.walk([&](LLVM::BitcastOp op) {
+        auto vector = dyn_cast<VectorType>(op.getArg().getType());
+        auto integer = dyn_cast<IntegerType>(op.getType());
+        if (integer && (integer.getWidth() == 32 || integer.getWidth() == 64) &&
+            vector && vector.getRank() == 1 && !vector.isScalable() &&
+            vector.getElementType().isInteger(1) &&
+            vector.getDimSize(0) == integer.getWidth() &&
+            !op->getParentOfType<gpu::LaunchOp>() &&
+            !op->getParentOfType<gpu::GPUModuleOp>() &&
+            op->getParentOfType<ModuleOp>() == module)
+          casts.push_back(op);
+      });
+    if (casts.empty()) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    SimdTarget host(module);
+    if (!host.has("simd128") && !host.has("relaxed-simd")) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    for (auto op : casts) {
+      OpBuilder b(op);
+      Location loc = op.getLoc();
+      auto type = cast<IntegerType>(op.getType());
+      Value lanes = op.getArg(), mask;
+      for (unsigned start = 0; start < type.getWidth(); start += 16) {
+        auto indices = llvm::to_vector(llvm::seq<int32_t>(start, start + 16));
+        Value group =
+            LLVM::ShuffleVectorOp::create(b, loc, lanes, lanes, indices);
+        Value bytes = LLVM::SExtOp::create(
+            b, loc, VectorType::get({16}, b.getI8Type()), group);
+        Value bits =
+            LLVM::CallIntrinsicOp::create(b, loc, b.getI32Type(),
+                                          b.getStringAttr("llvm.wasm.bitmask"),
+                                          ValueRange{bytes})
+                .getResult(0);
+        if (type.getWidth() == 64)
+          bits = LLVM::ZExtOp::create(b, loc, type, bits);
+        if (!mask) {
+          mask = bits;
+          continue;
+        }
+        Value amount = LLVM::ConstantOp::create(b, loc, type, start);
+        Value high = LLVM::ShlOp::create(b, loc, bits, amount);
+        mask = LLVM::OrOp::create(b, loc, mask, high);
+      }
+      op.replaceAllUsesWith(mask);
+      op.erase();
+    }
   }
 };
 
@@ -11092,13 +11449,9 @@ struct LookupOrZeroOpLowering : public OpRewritePattern<vx::LookupOrZeroOp> {
 ///   `frsqrts(a, b)` is `(3 - a * b) / 2`, so `y * frsqrts(x * y, y)` is one
 ///   step of Newton's method, and the relative error is below 2^-12.
 ///
-/// Any other target or vector gets `1 / sqrt(x)`, which has no error.
-///
-/// The module attribute `vx.cpu_features`, a list of feature names, gives the
-/// features of an x86-64 target. Without it, they are the features of the
-/// machine that runs the compiler, because `llc` gets `-mcpu=native`.
-struct RsqrtEstimateOpLowering : public OpRewritePattern<vx::RsqrtEstimateOp> {
-  using OpRewritePattern<vx::RsqrtEstimateOp>::OpRewritePattern;
+/// Other targets and vector widths use `1 / sqrt(x)`.
+struct RsqrtEstimateOpLowering : public SimdLowering<vx::RsqrtEstimateOp> {
+  using SimdLowering::SimdLowering;
 
   LogicalResult matchAndRewrite(vx::RsqrtEstimateOp op,
                                 PatternRewriter &rewriter) const override {
@@ -11108,19 +11461,20 @@ struct RsqrtEstimateOpLowering : public OpRewritePattern<vx::RsqrtEstimateOp> {
     Type element = type.getElementType();
     bool f32 = element.isF32();
     int64_t lanes = type.getNumElements();
-    int64_t bits = lanes * (f32 ? 32 : 64);
-    auto module = op->getParentOfType<ModuleOp>();
+    // A scalable vector's lane count is a minimum. Only fixed shapes have an
+    // intrinsic of the widths below; sqrt and fdiv also accept scalable vectors.
+    int64_t bits = type.isScalable() ? 0 : lanes * element.getIntOrFloatBitWidth();
     auto call = [&](const Twine &name, ValueRange args) -> Value {
       return LLVM::CallIntrinsicOp::create(rewriter, loc, type,
                                            rewriter.getStringAttr(name), args)
           .getResult(0);
     };
 
-    llvm::Triple target = targetOf(module);
-    if (target.getArch() == llvm::Triple::x86_64) {
-      auto has = [&](StringRef feature) { return cpuHas(module, feature); };
-      if ((bits == 512 && has("avx512f")) ||
-          ((bits == 128 || bits == 256) && has("avx512f") && has("avx512vl"))) {
+    const SimdTarget &target = targetOf(op);
+    if (target.triple.getArch() == llvm::Triple::x86_64) {
+      if (target.has("avx512f") &&
+          (bits == 512 || ((bits == 128 || bits == 256) &&
+                               target.has("avx512vl")))) {
         // The other two operands are the lanes to keep and a mask: all ones
         // keeps none of them.
         Type maskType = rewriter.getIntegerType(lanes > 8 ? 16 : 8);
@@ -11131,16 +11485,17 @@ struct RsqrtEstimateOpLowering : public OpRewritePattern<vx::RsqrtEstimateOp> {
                                     {x, x, all}));
         return success();
       }
-      if (f32 && bits == 128) {
+      if (f32 && bits == 128 && target.has("sse")) {
         rewriter.replaceOp(op, call("llvm.x86.sse.rsqrt.ps", {x}));
         return success();
       }
-      if (f32 && bits == 256 && has("avx")) {
+      if (f32 && bits == 256 && target.has("avx")) {
         rewriter.replaceOp(op, call("llvm.x86.avx.rsqrt.ps.256", {x}));
         return success();
       }
     }
-    if (target.getArch() == llvm::Triple::aarch64 && bits == 128) {
+    if (target.triple.getArch() == llvm::Triple::aarch64 && bits == 128 &&
+        target.has("neon")) {
       StringRef suffix = f32 ? "v4f32" : "v2f64";
       Value y = call(Twine("llvm.aarch64.neon.frsqrte.") + suffix, {x});
       Value xy = LLVM::FMulOp::create(rewriter, loc, x, y);
@@ -11154,29 +11509,6 @@ struct RsqrtEstimateOpLowering : public OpRewritePattern<vx::RsqrtEstimateOp> {
     Value root = LLVM::SqrtOp::create(rewriter, loc, x);
     rewriter.replaceOpWithNewOp<LLVM::FDivOp>(op, one, root);
     return success();
-  }
-
-  /// The triple of the module, or else the machine that runs the compiler.
-  static llvm::Triple targetOf(ModuleOp module) {
-    if (auto name = module ? module->getAttrOfType<StringAttr>(
-                                 LLVM::LLVMDialect::getTargetTripleAttrName())
-                           : nullptr)
-      return llvm::Triple(name.getValue());
-    return llvm::Triple(llvm::sys::getProcessTriple());
-  }
-
-  static bool cpuHas(ModuleOp module, StringRef feature) {
-    if (auto list = module ? module->getAttrOfType<ArrayAttr>("vx.cpu_features")
-                           : nullptr)
-      return llvm::any_of(list, [&](Attribute a) {
-        auto name = dyn_cast<StringAttr>(a);
-        return name && name.getValue() == feature;
-      });
-    if (llvm::Triple(llvm::sys::getProcessTriple()).getArch() !=
-        llvm::Triple::x86_64)
-      return false;
-    static const llvm::StringMap<bool> host = llvm::sys::getHostCPUFeatures();
-    return host.lookup(feature);
   }
 };
 
@@ -12732,6 +13064,17 @@ static void legalizeOneBitArithmetic(llvm::Module &module) {
       } else if (auto *call = dyn_cast<llvm::IntrinsicInst>(&inst)) {
         // As a signed number, `true` is -1, so it is the smaller one.
         switch (call->getIntrinsicID()) {
+        case llvm::Intrinsic::vector_reduce_and:
+        case llvm::Intrinsic::vector_reduce_or: {
+          // SPIR-V has OpAll and OpAny. LLVM's generic reduction tries to
+          // bitcast the vector of booleans to a packed integer instead.
+          llvm::Value *mask = call->getArgOperand(0);
+          auto id = call->getIntrinsicID() == llvm::Intrinsic::vector_reduce_and
+                        ? llvm::Intrinsic::spv_all
+                        : llvm::Intrinsic::spv_any;
+          logic = b.CreateIntrinsic(id, {mask->getType()}, {mask});
+          break;
+        }
         case llvm::Intrinsic::umax:
         case llvm::Intrinsic::smin:
           logic = b.CreateOr(call->getArgOperand(0), call->getArgOperand(1));
@@ -14067,6 +14410,58 @@ static std::string namedKernels(gpu::GPUModuleOp m) {
   return text;
 }
 
+// arith-expand implements minimumf/maximumf with comparisons and selects.
+// That loses the sign rule for opposite zeros. Keep the operation intact so
+// LLVM can select the host instruction, such as f32x4.min or AArch64 fmin.
+// Device copies have already been outlined and use their own lowering.
+struct LowerHostFloatMinMaxPass
+    : public PassWrapper<LowerHostFloatMinMaxPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(LowerHostFloatMinMaxPass)
+
+  StringRef getArgument() const override {
+    return "vx-lower-host-float-min-max";
+  }
+  StringRef getDescription() const override {
+    return "Preserves IEEE minimum and maximum on host f32 and f64 values";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<LLVM::LLVMDialect>();
+  }
+  void runOnOperation() override {
+    SmallVector<Operation *> ops;
+    getOperation().walk<WalkOrder::PreOrder>([&](Operation *op) {
+      if (isa<gpu::GPUModuleOp, gpu::LaunchOp>(op))
+        return WalkResult::skip();
+      if (isa<arith::MinimumFOp, arith::MaximumFOp>(op)) {
+        Type type = op->getResult(0).getType();
+        if (auto vec = dyn_cast<VectorType>(type)) {
+          // ArithToLLVM represents outer dimensions as fixed LLVM arrays.
+          if (vec.getRank() > 1 &&
+              llvm::is_contained(vec.getScalableDims().drop_back(), true))
+            return WalkResult::advance();
+          type = vec.getElementType();
+        }
+        if (type.isF32() || type.isF64())
+          ops.push_back(op);
+      }
+      return WalkResult::advance();
+    });
+    if (ops.empty()) {
+      markAllAnalysesPreserved();
+      return;
+    }
+    // Use ArithToLLVM's conversion for the type, shape and fast-math flags.
+    LLVMTypeConverter converter(&getContext());
+    RewritePatternSet patterns(&getContext());
+    arith::populateArithToLLVMConversionPatterns(converter, patterns);
+    ConversionTarget target(getContext());
+    target.addIllegalOp<arith::MinimumFOp, arith::MaximumFOp>();
+    target.addLegalDialect<LLVM::LLVMDialect>();
+    if (failed(applyPartialConversion(ops, target, std::move(patterns))))
+      signalPassFailure();
+  }
+};
+
 struct ConvertVxToLLVMPass
     : public PassWrapper<ConvertVxToLLVMPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(ConvertVxToLLVMPass)
@@ -14078,7 +14473,7 @@ struct ConvertVxToLLVMPass
   }
 
   void getDependentDialects(DialectRegistry &registry) const override {
-    registry.insert<LLVM::LLVMDialect>();
+    registry.insert<LLVM::LLVMDialect, arith::ArithDialect, vector::VectorDialect>();
   }
 
   void runOnOperation() override {
@@ -14105,6 +14500,12 @@ struct ConvertVxToLLVMPass
     // `--emit-ptx` and `--emit-msl` set this attribute. The driver then writes
     // the image and the description of its kernels, and makes no program.
     ModuleOp module = getOperation();
+    SimdTargets simdTargets;
+    // Validate explicit Wasm features even when the module has no SIMD ops.
+    if (module->hasAttr("vx.cpu_features") &&
+        simdTargets.try_emplace(module.getOperation(), module)
+            .first->second.invalid)
+      return signalPassFailure();
     bool exporting = module->hasAttr("vx.export_kernels");
     assert((!exporting || deviceModules.size() <= 1) &&
            "the GPU kernels of a module are in one gpu.module");
@@ -14472,11 +14873,14 @@ struct ConvertVxToLLVMPass
                  (declared && declared.isExternal() &&
                   declared.getFunctionType() == ty);
         };
-        Value size = b.create<LLVM::ConstantOp>(loc, i64, text.size());
-        if (libc("write",
-                 LLVM::LLVMFunctionType::get(i64, {i32, ptrTy, i64}))) {
+        auto writeType = hostWriteType(module);
+        bool useLibc = libc("write", writeType);
+        Type countType = useLibc ? writeType.getReturnType() : i64;
+        Value size = b.create<LLVM::ConstantOp>(loc, countType, text.size());
+        if (useLibc) {
           auto write = LLVM::lookupOrCreateFn(b, module, "write",
-                                              {i32, ptrTy, i64}, i64);
+                                              writeType.getParams(),
+                                              writeType.getReturnType());
           assert(succeeded(write) && "libc's write has one declaration");
           Value fd = b.create<LLVM::ConstantOp>(loc, i32, 2);
           b.create<LLVM::CallOp>(loc, *write, ValueRange{fd, message, size});
@@ -14597,6 +15001,8 @@ struct ConvertVxToLLVMPass
     target.addDynamicallyLegalDialect<vx::VxDialect>(
         [](Operation *op) { return !isa<vx::LaneOpInterface>(op); });
     target.addLegalDialect<arith::ArithDialect>();
+    // The portable wrapping lookup leaves these for convert-vector-to-llvm.
+    target.addLegalOp<vector::ExtractOp, vector::InsertOp>();
     target.addLegalDialect<func::FuncDialect>();
     target.addLegalDialect<memref::MemRefDialect>();
     target.addLegalDialect<scf::SCFDialect>();
@@ -14632,9 +15038,28 @@ struct ConvertVxToLLVMPass
     patterns.add<ReturnOpLowering>(&getContext());
     patterns.add<BarrierOpLowering>(&getContext());
     patterns.add<SubgroupScheduleBarrierOpLowering>(&getContext());
-    patterns.add<LookupOrZeroOpLowering>(&getContext());
-    patterns.add<RsqrtEstimateOpLowering>(&getContext());
+    patterns.add<LookupOrZeroOpLowering, RsqrtEstimateOpLowering>(
+        &getContext(), simdTargets);
     patterns.add<LaneOpLowering>(&getContext());
+    if (isWasm32Host(module)) {
+      const SimdTarget &host =
+          simdTargets.try_emplace(module.getOperation(), module).first->second;
+      if (host.has("simd128") || host.has("relaxed-simd")) {
+        auto onHost = [module](Operation *op) {
+          return !op->getParentOfType<gpu::LaunchOp>() &&
+                 !op->getParentOfType<gpu::GPUModuleOp>() &&
+                 op->getParentOfType<ModuleOp>() == module;
+        };
+        target.addDynamicallyLegalOp<arith::CmpIOp>([onHost](arith::CmpIOp op) {
+          return !onHost(op) || !WasmUnsignedI64x2Order::signedOrder(op);
+        });
+        target.addDynamicallyLegalOp<arith::NegFOp>(
+            [onHost, hasFP16 = host.has("fp16")](arith::NegFOp op) {
+              return !onHost(op) || !WasmNarrowFloatNeg::needsLowering(op, hasFP16);
+            });
+        patterns.add<WasmUnsignedI64x2Order, WasmNarrowFloatNeg>(&getContext());
+      }
+    }
 
     adoptDeclaredRuntimeFns(getOperation());
     markArrivalCounts(getOperation());
@@ -15340,6 +15765,14 @@ struct CheckIntegerDivisionPass
     : public PassWrapper<CheckIntegerDivisionPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(CheckIntegerDivisionPass)
 
+  CheckIntegerDivisionPass() = default;
+  CheckIntegerDivisionPass(const CheckIntegerDivisionPass &other)
+      : PassWrapper(other) {}
+
+  Option<bool> vectorsOnly{*this, "vectors-only",
+                           llvm::cl::desc("Check each lane of vector divisions"),
+                           llvm::cl::init(false)};
+
   llvm::StringRef getArgument() const override {
     return "vx-check-integer-division";
   }
@@ -15349,23 +15782,34 @@ struct CheckIntegerDivisionPass
   }
 
   void getDependentDialects(DialectRegistry &registry) const override {
-    registry.insert<cf::ControlFlowDialect, arith::ArithDialect>();
+    registry.insert<cf::ControlFlowDialect, arith::ArithDialect,
+                    vector::VectorDialect>();
   }
 
   void runOnOperation() override {
     SmallVector<Operation *> ops;
     getOperation().walk([&](Operation *op) {
-      if (isa<arith::DivSIOp, arith::RemSIOp, arith::DivUIOp, arith::RemUIOp,
-              arith::CeilDivSIOp, arith::CeilDivUIOp, arith::FloorDivSIOp>(
-              op) &&
-          isa<IntegerType>(op->getResult(0).getType()) &&
-          op->getParentOfType<gpu::GPUModuleOp>() == nullptr &&
-          op->getParentOp()->getDialect()->getNamespace() != "linalg")
-        ops.push_back(op);
+      if (!isa<arith::DivSIOp, arith::RemSIOp, arith::DivUIOp, arith::RemUIOp,
+               arith::CeilDivSIOp, arith::CeilDivUIOp, arith::FloorDivSIOp>(op) ||
+          op->getParentOfType<gpu::GPUModuleOp>() ||
+          op->getParentOp()->getDialect()->getNamespace() == "linalg")
+        return;
+      Type type = op->getResult(0).getType();
+      if (vectorsOnly) {
+        auto vector = dyn_cast<VectorType>(type);
+        if (!vector || vector.getRank() != 1 ||
+            !isa<IntegerType>(vector.getElementType()) ||
+            !isa<arith::DivSIOp, arith::DivUIOp>(op))
+          return;
+      } else if (!isa<IntegerType>(type)) {
+        return;
+      }
+      ops.push_back(op);
     });
     for (Operation *op : ops) {
       Value lhs = op->getOperand(0), rhs = op->getOperand(1);
-      auto ty = cast<IntegerType>(rhs.getType());
+      auto vec = dyn_cast<VectorType>(rhs.getType());
+      auto ty = cast<IntegerType>(vec ? vec.getElementType() : rhs.getType());
       bool isSigned = isa<arith::DivSIOp, arith::RemSIOp, arith::CeilDivSIOp,
                           arith::FloorDivSIOp>(op);
       bool isRem = isa<arith::RemSIOp, arith::RemUIOp>(op);
@@ -15373,33 +15817,45 @@ struct CheckIntegerDivisionPass
       bool constant = matchPattern(rhs, m_ConstantInt(&divisor));
       OpBuilder b(op);
       Location loc = op->getLoc();
+      auto constantLikeOperand = [&](const APInt &value) -> Value {
+        if (vec)
+          return b.create<arith::ConstantOp>(loc,
+                                             DenseElementsAttr::get(vec, value));
+        return b.create<arith::ConstantOp>(loc, b.getIntegerAttr(ty, value));
+      };
+      auto check = [&](Value ok, StringRef message) {
+        if (vec)
+          ok = b.create<vector::ReductionOp>(loc, vector::CombiningKind::AND,
+                                              ok);
+        b.create<cf::AssertOp>(loc, ok, message);
+        if (vec) {
+          // An OpenCL kernel records an assertion failure and continues.
+          // Keep the division defined there. A host that continues knows ok.
+          Value one = constantLikeOperand(APInt(ty.getWidth(), 1));
+          op->setOperand(1, b.create<arith::SelectOp>(loc, ok,
+                                                       op->getOperand(1), one));
+        }
+      };
       if (!constant || divisor.isZero()) {
-        Value zero = b.create<arith::ConstantIntOp>(loc, ty, 0);
+        Value zero = constantLikeOperand(APInt::getZero(ty.getWidth()));
         Value ok =
             b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ne, rhs, zero);
-        b.create<cf::AssertOp>(
-            loc, ok,
-            isRem ? "attempt to calculate the remainder with a divisor of zero"
-                  : "attempt to divide by zero");
+        check(ok, isRem ? "attempt to calculate the remainder with a divisor of zero"
+                        : "attempt to divide by zero");
       }
       if (isSigned && ty.getWidth() > 1 && (!constant || divisor.isAllOnes())) {
-        Value min = b.create<arith::ConstantOp>(
-            loc, b.getIntegerAttr(ty, APInt::getSignedMinValue(ty.getWidth())));
-        // A -1 from ConstantIntOp has only 64 one bits. An i128 needs 128, or
-        // MIN / -1 misses the check.
-        Value minusOne = b.create<arith::ConstantOp>(
-            loc, b.getIntegerAttr(ty, APInt::getAllOnes(ty.getWidth())));
+        Value min = constantLikeOperand(APInt::getSignedMinValue(ty.getWidth()));
+        Value minusOne = constantLikeOperand(APInt::getAllOnes(ty.getWidth()));
         Value isMin =
             b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq, lhs, min);
         Value isMinusOne = b.create<arith::CmpIOp>(
             loc, arith::CmpIPredicate::eq, rhs, minusOne);
         Value both = b.create<arith::AndIOp>(loc, isMin, isMinusOne);
-        Value one = b.create<arith::ConstantIntOp>(loc, b.getI1Type(), 1);
+        Value one =
+            b.create<arith::ConstantOp>(loc, b.getOneAttr(both.getType()));
         Value ok = b.create<arith::XOrIOp>(loc, both, one);
-        b.create<cf::AssertOp>(
-            loc, ok,
-            isRem ? "attempt to calculate the remainder with overflow"
-                  : "attempt to divide with overflow");
+        check(ok, isRem ? "attempt to calculate the remainder with overflow"
+                        : "attempt to divide with overflow");
       }
     }
   }
@@ -15754,7 +16210,7 @@ struct CheckTensorAllocsPass
     return Dim{std::nullopt, v64};
   }
 
-  static void checkAlloc(Operation *op) {
+  static void checkAlloc(Operation *op, bool wasm32) {
     MemRefType ty;
     ValueRange dynSizes;
     uint64_t align = 0;
@@ -15848,6 +16304,19 @@ struct CheckTensorAllocsPass
         prodConst = std::nullopt;
         return;
       }
+      // Wasm has no high-half i64 multiply. Checking the divisor keeps this
+      // freestanding instead of introducing compiler-rt's __multi3.
+      if (wasm32) {
+        Value divisor = b.create<arith::MaxUIOp>(loc, factorDyn, constI64(1));
+        Value limit =
+            b.create<arith::DivUIOp>(loc, constI64(kMaxBytes), divisor);
+        Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule,
+                                           prodDyn, limit);
+        b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
+        if (needValue)
+          prodDyn = b.create<arith::MulIOp>(loc, prodDyn, factorDyn);
+        return;
+      }
       auto mul = b.create<arith::MulUIExtendedOp>(loc, prodDyn, factorDyn);
       Value hiZero = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq,
                                              mul.getHigh(), zero64());
@@ -15896,8 +16365,14 @@ struct CheckTensorAllocsPass
           !isInsideMetalSpawn(op))
         ops.push_back(op);
     });
-    for (Operation *op : ops)
-      checkAlloc(op);
+    bool wasm32 = isWasm32Host(getOperation());
+    for (Operation *op : ops) {
+      auto spawn = op->getParentOfType<vx::SpawnOp>();
+      bool onDevice =
+          op->getParentOfType<gpu::GPUModuleOp>() ||
+          (spawn && pipelineOfKernel(spawn) != DevicePipeline::None);
+      checkAlloc(op, wasm32 && !onDevice);
+    }
   }
 };
 
@@ -15927,9 +16402,78 @@ struct CheckHeapAllocsPass
   static constexpr const char *kMessage =
       "tensor allocation failed: out of memory";
 
+  // finalize-memref-to-llvm computes byte sizes with a GEP from null. On
+  // Wasm32 that GEP wraps at 4 GiB before malloc sees the 64-bit Vx size.
+  // Check the element count before lowering, using LLVM's actual padded
+  // element size (including vector, struct and descriptor layout).
+  static LogicalResult checkWasmSize(memref::AllocOp alloc,
+                                     LLVMTypeConverter &converter,
+                                     LLVM::TypeToLLVMIRTranslator &types,
+                                     const llvm::DataLayout &layout) {
+    MemRefType ty = alloc.getType();
+    if (llvm::is_contained(ty.getShape(), 0))
+      return success();
+    Type elem = converter.convertType(ty.getElementType());
+    llvm::Type *lowered = elem ? types.translateType(elem) : nullptr;
+    if (!lowered || !lowered->isSized())
+      return alloc.emitOpError(
+          "cannot determine the allocation's element size");
+    llvm::TypeSize size = layout.getTypeAllocSize(lowered);
+    if (size.isScalable())
+      return alloc.emitOpError(
+          "cannot allocate scalable vector elements on Wasm32");
+    if (!size.getFixedValue())
+      return success();
+    // Reserve alignment padding so finalize-memref-to-llvm cannot wrap 32-bit
+    // pointer math, and divide by constant extents to avoid compiler overflow.
+    auto rawAlign = alloc.getAlignment();
+    uint64_t align =
+        rawAlign && *rawAlign > 0 ? static_cast<uint64_t>(*rawAlign) : 0;
+    uint64_t maxBytes = align <= UINT32_MAX ? UINT32_MAX - align : 0;
+    uint64_t limit = maxBytes / size.getFixedValue();
+    for (int64_t dim : ty.getShape())
+      if (!ShapedType::isDynamic(dim))
+        limit /= dim;
+    OpBuilder b(alloc);
+    Location loc = alloc.getLoc();
+    constexpr const char *message =
+        "tensor allocation exceeds the Wasm32 address space";
+    auto dims = alloc.getDynamicSizes();
+    if (dims.empty()) {
+      if (limit == 0)
+        CheckTensorAllocsPass::emitFalseAssert(b, loc, message);
+      return success();
+    }
+    // Divide the remaining budget by each nonzero extent so even products that
+    // overflow i64 stay exact. Any zero extent makes the allocation empty.
+    Type i64 = b.getI64Type();
+    Value budget = arith::ConstantIntOp::create(b, loc, i64, limit);
+    Value empty;
+    if (dims.size() > 1) {
+      Value one = arith::ConstantIntOp::create(b, loc, i64, 1);
+      Value zero = arith::ConstantIntOp::create(b, loc, i64, 0);
+      for (Value dim : dims.drop_back()) {
+        Value n = arith::IndexCastUIOp::create(b, loc, i64, dim);
+        Value isZero =
+            arith::CmpIOp::create(b, loc, arith::CmpIPredicate::eq, n, zero);
+        empty = empty ? arith::OrIOp::create(b, loc, empty, isZero).getResult()
+                      : isZero;
+        Value divisor = arith::MaxUIOp::create(b, loc, n, one);
+        budget = arith::DivUIOp::create(b, loc, budget, divisor);
+      }
+    }
+    Value last = arith::IndexCastUIOp::create(b, loc, i64, dims.back());
+    Value fits =
+        arith::CmpIOp::create(b, loc, arith::CmpIPredicate::ule, last, budget);
+    if (empty)
+      fits = arith::OrIOp::create(b, loc, empty, fits);
+    cf::AssertOp::create(b, loc, fits, message);
+    return success();
+  }
+
   static void check(memref::AllocOp alloc) {
     MemRefType ty = alloc.getType();
-    if (ty.hasStaticShape() && ty.getNumElements() == 0)
+    if (llvm::is_contained(ty.getShape(), 0))
       return;
     OpBuilder b(alloc->getContext());
     b.setInsertionPointAfter(alloc);
@@ -15952,6 +16496,21 @@ struct CheckHeapAllocsPass
       if (op->getParentOfType<gpu::GPUModuleOp>() == nullptr)
         allocs.push_back(op);
     });
+    if (!allocs.empty() && isWasm32Host(getOperation())) {
+      auto attr = getOperation()->getAttrOfType<StringAttr>("llvm.data_layout");
+      if (!attr) {
+        getOperation().emitError(
+            "the Wasm32 allocation check requires the target's data layout");
+        return signalPassFailure();
+      }
+      llvm::DataLayout layout(attr.getValue());
+      llvm::LLVMContext ctx;
+      LLVM::TypeToLLVMIRTranslator types(ctx);
+      LLVMTypeConverter converter(&getContext());
+      for (auto alloc : allocs)
+        if (failed(checkWasmSize(alloc, converter, types, layout)))
+          return signalPassFailure();
+    }
     for (memref::AllocOp alloc : allocs)
       check(alloc);
   }
@@ -16241,14 +16800,17 @@ struct LibcExternsToLLVMPass
       if (!uses)
         continue;
       SmallVector<func::CallOp> calls;
-      bool onlyCalls = true;
+      SmallVector<func::ConstantOp> addresses;
+      bool convertibleUses = true;
       for (const SymbolTable::SymbolUse &use : *uses) {
         if (auto call = dyn_cast<func::CallOp>(use.getUser()))
           calls.push_back(call);
-        else
-          onlyCalls = false;
+        else if (auto address = dyn_cast<func::ConstantOp>(use.getUser()))
+          addresses.push_back(address);
+        else if (!isa<LLVM::AddressOfOp>(use.getUser()))
+          convertibleUses = false;
       }
-      if (!onlyCalls)
+      if (!convertibleUses)
         continue;
       OpBuilder b(decl);
       auto fn = LLVM::LLVMFuncOp::create(b, decl.getLoc(), name, type);
@@ -16258,6 +16820,14 @@ struct LibcExternsToLLVMPass
             LLVM::CallOp::create(b, call.getLoc(), fn, call.getOperands());
         call.replaceAllUsesWith(replacement->getResults());
         call.erase();
+      }
+      for (func::ConstantOp address : addresses) {
+        b.setInsertionPoint(address);
+        Value ptr = LLVM::AddressOfOp::create(b, address.getLoc(), fn);
+        auto cast = UnrealizedConversionCastOp::create(b, address.getLoc(),
+                                                       address.getType(), ptr);
+        address.replaceAllUsesWith(cast.getResult(0));
+        address.erase();
       }
       decl.erase();
       changed = true;
@@ -16318,12 +16888,12 @@ struct LowerHostAssertsPass
     Type none = LLVM::LLVMVoidType::get(ctx);
     // A program can define its own `write`. Then the message goes through the
     // runtime's `vx_stderr_write`.
+    auto writeType = hostWriteType(module);
     Operation *named = module.lookupSymbol("write");
     auto declared = dyn_cast_or_null<LLVM::LLVMFuncOp>(named);
     const bool libc =
         !named || (declared && declared.isExternal() &&
-                   declared.getFunctionType() ==
-                       LLVM::LLVMFunctionType::get(i64, {i32, ptr, i64}));
+                   declared.getFunctionType() == writeType);
     // A program can define its own `abort` too. Then a failed assert traps.
     Operation *namedAbort = module.lookupSymbol("abort");
     auto declaredAbort = dyn_cast_or_null<LLVM::LLVMFuncOp>(namedAbort);
@@ -16387,11 +16957,13 @@ struct LowerHostAssertsPass
         Value text = LLVM::createGlobalString(
             loc, b, ("__vx_assert_msg_" + llvm::Twine(count++)).str(), message,
             LLVM::Linkage::Internal);
+        Type sizeType = libc ? writeType.getReturnType() : i64;
         Value size = LLVM::ConstantOp::create(
-            b, loc, i64, b.getI64IntegerAttr(message.size()));
+            b, loc, sizeType, b.getIntegerAttr(sizeType, message.size()));
         if (libc) {
-          auto write =
-              LLVM::lookupOrCreateFn(b, module, "write", {i32, ptr, i64}, i64);
+          auto write = LLVM::lookupOrCreateFn(b, module, "write",
+                                              writeType.getParams(),
+                                              writeType.getReturnType());
           assert(succeeded(write) && "libc's write has one declaration");
           Value stderrFd =
               LLVM::ConstantOp::create(b, loc, i32, b.getI32IntegerAttr(2));
@@ -16467,6 +17039,10 @@ struct HideProgramSymbolsPass
         return;
       }
       if (func->removeAttr("vx.pub"))
+        return;
+      // LLVM requires default visibility for locally linked definitions.
+      if (func.getLinkage() == LLVM::Linkage::Internal ||
+          func.getLinkage() == LLVM::Linkage::Private)
         return;
       func.setVisibility_(LLVM::Visibility::Hidden);
       func.setDsoLocal(true);
@@ -16885,8 +17461,15 @@ std::unique_ptr<Pass> createCAbiPass();
 std::unique_ptr<Pass> createRemoveUnseenDropScopesPass();
 
 void registerVxPasses() {
+  registerSimdTargets();
   mlir::registerPass(createExpandNarrowFloatsPass);
+  mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
+    return std::make_unique<LowerHostFloatMinMaxPass>();
+  });
   mlir::registerPass(createCAbiPass);
+  mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
+    return std::make_unique<LegalizeWasmBitmasksPass>();
+  });
   mlir::registerPass(createRemoveUnseenDropScopesPass);
   mlir::registerPass([]() -> std::unique_ptr<mlir::Pass> {
     return std::make_unique<ConvertVxToStandardPass>();

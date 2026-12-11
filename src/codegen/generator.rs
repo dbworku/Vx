@@ -2504,113 +2504,6 @@ impl<'c> MeliorGenerator<'c> {
         }
     }
 
-    /// Byte size + alignment of a type for `sizeof<T>()`: a scalar by its element, any other
-    /// pointer/borrow 8, a tensor and a borrow of one by its memref descriptor, and a nominal
-    /// struct (or a monomorphized generic instance of one) as the aligned sum of its
-    /// recursively-sized fields, as the layout pass does
-    /// (`crate::layout::LayoutComputer::struct_layout`). An enum is sized from the type that it
-    /// lowers to (`enum_size_align`), because this generator stores an enum as a tag and a slot
-    /// that the layout pass does not know. Only a tensor and a borrow of one need their own case:
-    /// they lower to a memref, which is not an LLVM type. `None` for an unmodelled type (closure,
-    /// generic scalar), and the caller falls back to 8.
-    pub(crate) fn type_size_align(&self, ty: &syntax::Type, depth: u32) -> Option<(usize, usize)> {
-        use crate::layout::scalar_size_align;
-        if depth > 32 {
-            return None; // guard against a pathological/cyclic nesting
-        }
-        if let Some(size_align) = self.enum_size_align(ty) {
-            return Some(size_align);
-        }
-        match ty {
-            syntax::Type::Scalar(e) => scalar_size_align(e),
-            // `lower_type` gives a borrow of a tensor the tensor's own descriptor, not a pointer.
-            syntax::Type::Borrow { inner, .. } if tensor_field_rank(inner).is_some() => {
-                self.type_size_align(inner, depth + 1)
-            }
-            syntax::Type::Pointer(..) | syntax::Type::Borrow { .. } | syntax::Type::Ref(..) => {
-                Some((8, 8))
-            }
-            syntax::Type::Simd(e, lanes) => crate::layout::vector_size_align(e, *lanes),
-            syntax::Type::Pinned(inner, _)
-            | syntax::Type::Verified(inner)
-            | syntax::Type::Distinct(inner)
-            | syntax::Type::DisjointRanges(inner) => self.type_size_align(inner, depth),
-            // A tensor is held as its memref descriptor. A rank-0 tensor is a plain number.
-            syntax::Type::Tensor(_, dims, _) if !dims.is_empty() => {
-                Some((crate::layout::tensor_descriptor_bytes(dims.len()), 8))
-            }
-            // `Holder<i64>`: the fields with `T` replaced by `i64`.
-            syntax::Type::GenericInstance(base, args) => {
-                let syntax::Type::Struct(name, _) = &**base else {
-                    return self.type_size_align(base, depth);
-                };
-                let decl = self.structs.get(name)?;
-                let mapping = decl
-                    .generics
-                    .iter()
-                    .zip(args)
-                    .map(|(param, arg)| (param.name().into(), arg.clone()))
-                    .collect();
-                let fields: Vec<_> = decl
-                    .fields
-                    .iter()
-                    .map(|(_, t)| t.substitute(&mapping))
-                    .collect();
-                self.fields_size_align(&fields, depth)
-            }
-            syntax::Type::Struct(name, _) => {
-                syntax::types::assert_no_type_args_in_name(name);
-                let decl = self.structs.get(name)?;
-                let fields: Vec<_> = decl.fields.iter().map(|(_, t)| t.clone()).collect();
-                self.fields_size_align(&fields, depth)
-            }
-            _ => None,
-        }
-    }
-
-    /// Byte size and alignment of an enum: the size of the type that it lowers to, a tag and a
-    /// payload slot. `None` when `ty` is not an enum. An enum that does not lower, or whose
-    /// lowered type has no size here, is a compiler bug: the caller's default of 8 bytes is the
-    /// wrong size that this function exists to replace, so it panics instead.
-    fn enum_size_align(&self, ty: &syntax::Type) -> Option<(usize, usize)> {
-        let name = match ty {
-            syntax::Type::GenericInstance(base, _) => match &**base {
-                syntax::Type::Struct(name, _) => name.to_string(),
-                _ => return None,
-            },
-            syntax::Type::Struct(name, _) => {
-                syntax::types::assert_no_type_args_in_name(name);
-                name.to_string()
-            }
-            _ => return None,
-        };
-        if !self.enums.contains_key(name.as_str()) {
-            return None;
-        }
-        let lowered = self
-            .lower_type(ty)
-            .unwrap_or_else(|e| panic!("sizeof: the enum {name} does not lower: {e:?}"));
-        let size_align = self.llvm_type_size_align(lowered);
-        assert!(
-            size_align.is_some(),
-            "sizeof: the enum {name} lowers to {lowered}, which has no known size"
-        );
-        size_align
-    }
-
-    /// Byte size and alignment of a struct with these field types, in order.
-    fn fields_size_align(&self, fields: &[syntax::Type], depth: u32) -> Option<(usize, usize)> {
-        use crate::layout::align_up;
-        let mut offset = 0usize;
-        let mut align = 1usize;
-        for fty in fields {
-            let (fsize, falign) = self.type_size_align(fty, depth + 1)?;
-            offset = align_up(offset, falign) + fsize;
-            align = align.max(falign);
-        }
-        Some((align_up(offset, align), align))
-    }
-
     ///
     /// The type of an enum's single payload slot.
     ///
@@ -3947,9 +3840,7 @@ pub(crate) fn tensor_field_rank(ty: &syntax::Type) -> Option<usize> {
         | syntax::Type::Verified(inner)
         | syntax::Type::Distinct(inner)
         | syntax::Type::DisjointRanges(inner) => tensor_field_rank(inner),
-        syntax::Type::Borrow { inner, .. } if matches!(**inner, syntax::Type::Tensor(..)) => {
-            tensor_field_rank(inner)
-        }
+        syntax::Type::Borrow { .. } => ty.borrowed_tensor_rank(),
         _ => None,
     }
 }

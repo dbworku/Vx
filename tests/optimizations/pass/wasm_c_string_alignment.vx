@@ -1,0 +1,31 @@
+// The first load rounds a C string address down to a 64-byte boundary.
+// LLVM checks that the operation works with the 32-bit address in Wasm.
+// RUN: vxc %s --host fleet/host-wasm32-simd128.vx -j2 --emit-llvm | mlir-translate --mlir-to-llvmir -o /dev/null
+// RUN: bash tests/wasm/check_wide_bitmasks.sh vxc %s %t
+// RUN: vxc %s --emit-llvm --host tests/wasm_alloc/host.vx | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GENERIC --implicit-check-not=llvm.wasm.bitmask
+// RUN: vxc %s --emit-llvm --host tests/backend/pass/hosts/host_x86_64.vx | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GENERIC --implicit-check-not=llvm.wasm.bitmask
+// GENERIC-DAG: bitcast <32 x i1> {{.*}} to i32
+// GENERIC-DAG: bitcast <64 x i1> {{.*}} to i64
+
+import core::ptr;
+
+pub extern fn length(s : *const i8) -> usize {
+  return unsafe { c_str_length(s) };
+}
+
+// Bit k records whether byte k matches the needle, including in later SIMD chunks.
+pub extern fn mask32(s : *const <32 x u8>, needle : u8) -> u32 {
+  let equal = unsafe { *s } == splat(needle);
+  return unsafe { mlir!( inputs : (%e = equal : vector<32xi1>), returns : u32, dialects : ["llvm"]) {
+    %mask = llvm.bitcast %e : vector<32xi1> to i32
+    macro.yield %mask : i32
+  } };
+}
+
+pub extern fn mask64(s : *const <64 x u8>, needle : u8) -> u64 {
+  let equal = unsafe { *s } == splat(needle);
+  return unsafe { mlir!( inputs : (%e = equal : vector<64xi1>), returns : u64, dialects : ["llvm"]) {
+    %mask = llvm.bitcast %e : vector<64xi1> to i64
+    macro.yield %mask : i64
+  } };
+}

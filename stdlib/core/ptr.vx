@@ -844,17 +844,18 @@ fn bytes_shift_down(mask : i64, count : i64) -> i64 {
 /// reads the whole block.
 unsafe fn c_str_zeros_from(s : *const i8) -> i64 {
   return unsafe { mlir!( inputs : (%s = s : !llvm.ptr), returns : i64, dialects : ["llvm"]) {
-      %down = llvm.mlir.constant(-64 : i64) : i64
-      %line = llvm.intr.ptrmask %s, %down : (!llvm.ptr, i64) -> !llvm.ptr
+      %a = llvm.ptrtoint %s : !llvm.ptr to i64
+      %low = llvm.mlir.constant(63 : i64) : i64
+      %k = llvm.and %a, %low : i64
+      %zero = llvm.mlir.constant(0 : i64) : i64
+      %back = llvm.sub %zero, %k : i64
+      %line = llvm.getelementptr %s[%back] : (!llvm.ptr, i64) -> !llvm.ptr, i8
       %v = llvm.load %line {
         alignment = 64 : i64
       } : !llvm.ptr -> vector<64xi8>
       %z = llvm.mlir.zero : vector<64xi8>
       %e = llvm.icmp "eq" %v, %z : vector<64xi8>
       %m = llvm.bitcast %e : vector<64xi1> to i64
-      %a = llvm.ptrtoint %s : !llvm.ptr to i64
-      %low = llvm.mlir.constant(63 : i64) : i64
-      %k = llvm.and %a, %low : i64
       %r = llvm.lshr %m, %k : i64
       macro.yield %r : i64
     } };

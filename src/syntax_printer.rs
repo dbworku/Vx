@@ -223,13 +223,7 @@ impl AstPrinter {
                 indent.print(w)?;
                 writeln!(w, "{}String(\"{}\")", prefix, s)?;
             }
-            Expr::BinaryOp(BinaryOpExpr {
-                lhs,
-                op,
-                rhs,
-                span: _,
-                operand_ty: _,
-            }) => {
+            Expr::BinaryOp(BinaryOpExpr { lhs, op, rhs, .. }) => {
                 indent.print(w)?;
                 writeln!(w, "{}BinaryOp({:?})", prefix, op)?;
                 let new_indent = indent.child(is_last);

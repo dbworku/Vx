@@ -1,0 +1,5 @@
+Topology Host {
+  arch: wasm32,
+  memory: Memory::CPU_DRAM,
+  visible: [Memory::CPU_DRAM]
+}

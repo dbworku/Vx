@@ -1,0 +1,44 @@
+// RUN: vxc %s -O3 --host fleet/host-wasm32-simd128.vx --emit-llvm | mlir-translate --mlir-to-llvmir | opt -O3 -S | llc -O3 -o %t.s
+// RUN: FileCheck %s --input-file=%t.s --check-prefix=SIMD
+// RUN: FileCheck %s --input-file=%t.s --check-prefix=LANES
+// RUN: FileCheck %s --input-file=%t.s --check-prefix=LANE
+// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_x86_64.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GENERIC
+// RUN: vxc %s -O3 --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GENERIC
+// RUN: vxc %s -O3 --host fleet/host-wasm32-simd128.vx -c -o %t.o
+// RUN: if command -v wasm-ld >/dev/null && command -v node >/dev/null; then wasm-ld --fatal-warnings --no-entry --export-all %t.o -o %t.wasm && node tests/wasm/u64_ordering.mjs %t.wasm; else test "${GITHUB_ACTIONS:-false}" != true; fi
+
+import core::simd;
+
+// LANES: .text
+// LANES-NOT: {{(extract|replace)_lane}}
+// SIMD-DAG: i64x2.lt_s
+// SIMD-DAG: i64x2.gt_s
+// SIMD-DAG: i64x2.le_s
+// SIMD-DAG: i64x2.ge_s
+// GENERIC-DAG: icmp ult <2 x i64>
+// GENERIC-DAG: icmp ugt <2 x i64>
+// GENERIC-DAG: icmp ule <2 x i64>
+// GENERIC-DAG: icmp uge <2 x i64>
+
+pub extern fn order_lt(x : *const <2 x u64>, y : *const <2 x u64>) -> u64 {
+  unsafe { return (*x < *y).to_bitmask(); }
+}
+
+pub extern fn order_gt(x : *const <2 x u64>, y : *const <2 x u64>) -> u64 {
+  unsafe { return (*x > *y).to_bitmask(); }
+}
+
+pub extern fn order_le(x : *const <2 x u64>, y : *const <2 x u64>) -> u64 {
+  unsafe { return (*x <= *y).to_bitmask(); }
+}
+
+pub extern fn order_ge(x : *const <2 x u64>, y : *const <2 x u64>) -> u64 {
+  unsafe { return (*x >= *y).to_bitmask(); }
+}
+
+// Only one result lane is used. LLVM can directly load and compare two i64s.
+// LANE-LABEL: first_lane:
+// LANE: i64.lt_u
+pub extern fn first_lane(x : *const <2 x u64>, y : *const <2 x u64>) -> bool {
+  unsafe { return (*x < *y)[0]; }
+}

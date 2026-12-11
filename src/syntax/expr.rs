@@ -524,6 +524,8 @@ pub struct BinaryOpExpr {
     pub op: BinaryOp,
     pub rhs: Box<Expr>,
     pub span: Span,
+    /// An unsigned vector has the same MLIR type as a signed vector.
+    pub unsigned_vector: bool,
     /// The operands' element type, filled in by the checker. An MLIR integer carries no
     /// sign, so `/`, `%` and `>>` cannot be lowered without it. `None` until the checker
     /// has run, and for an operand that is not a number.
@@ -536,6 +538,7 @@ impl BinaryOpExpr {
             op,
             rhs,
             span,
+            unsigned_vector: false,
             operand_ty: None,
         }
     }
@@ -2165,6 +2168,7 @@ impl Expr {
                 op: e.op.clone(),
                 rhs: Box::new(e.rhs.substitute(mapping)),
                 span: e.span,
+                unsigned_vector: false,
                 operand_ty: None,
             }),
             Expr::RelationalOp(e) => Expr::RelationalOp(RelationalOpExpr {

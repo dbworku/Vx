@@ -1264,6 +1264,7 @@ impl<'a> TypeChecker<'a> {
                     op: op.clone(),
                     rhs: Box::new(rhs.clone()),
                     span,
+                    unsigned_vector: false,
                     operand_ty: None,
                 })
             }
