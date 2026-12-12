@@ -1,0 +1,6 @@
+Topology Host {
+  arch: aarch64,
+  features: [sve],
+  memory: Memory::CPU_DRAM,
+  visible: [Memory::CPU_DRAM]
+}

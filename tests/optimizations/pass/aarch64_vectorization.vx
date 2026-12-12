@@ -1,0 +1,36 @@
+//===- aarch64_vectorization.vx - Vx Compiler --------------------*- Vx -*-===//
+//
+// Part of the Vx Project, under the Apache License v2.0 with LLVM Exceptions.
+// See LICENSE for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+// Compile the same scalar loops for each host. Only SVE2 can combine the two
+// scalable XORs into EOR3. Decode all objects with SVE2 enabled so an unintended
+// instruction on an older target cannot hide behind an unknown opcode.
+//
+// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_aarch64.vx --action emit-obj -o %t.neon.o
+// RUN: llvm-objdump -d --mattr=+sve2 %t.neon.o | FileCheck %s --check-prefix=NEON --implicit-check-not='{{[zp][0-9]+\.}}'
+// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_aarch64_sve.vx --action emit-obj -o %t.sve.o
+// RUN: llvm-objdump -d --mattr=+sve2 %t.sve.o | FileCheck %s --check-prefixes=SVE,SCALABLE --implicit-check-not=eor3
+// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_aarch64_sve2.vx --action emit-obj -o %t.sve2.o
+// RUN: llvm-objdump -d --mattr=+sve2 %t.sve2.o | FileCheck %s --check-prefixes=SVE2,SCALABLE
+// RUN: vxc %s -O3 --host tests/backend/pass/hosts/host_aarch64_n2.vx --action emit-obj -o %t.n2.o
+// RUN: llvm-objdump -d --mattr=+sve2 %t.n2.o | FileCheck %s --check-prefixes=SVE2,SCALABLE
+//
+// NEON-DAG: eor v{{[0-9]+}}.16b
+// NEON-DAG: mla v{{[0-9]+}}.4s
+// SVE-DAG: eor z{{[0-9]+}}.d
+// SVE2-DAG: eor3 z{{[0-9]+}}.d
+// SCALABLE-DAG: {{mad|mla}} z{{[0-9]+}}.s, p{{[0-9]+}}/m
+//
+// Linux release CI also runs these exact objects against a scalar reference.
+// RUN: if [ "${VX_TEST_AARCH64_QEMU:-0}" = 1 ]; then bash tests/optimizations/run_aarch64_vectors.sh %t; fi
+
+pub fn scale(xs : *mut i32, n : i32) -> void {
+  unsafe { for i in 0..n { xs[i] = xs[i] * 3 + 1; } }
+}
+
+pub fn mix(xs : *mut i32, n : i32) -> void {
+  unsafe { for i in 0..n { xs[i] = xs[i] ^ (xs[i] << 3) ^ (xs[i] >> 5); } }
+}

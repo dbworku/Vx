@@ -293,8 +293,12 @@ jobs:
       - name: Check documentation examples compile
         run: python3 scripts/tools/check_doc_examples.py
 
+      - name: Install the AArch64 linker, C library and emulator for vector tests
+        run: sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
+
       - name: Run tests
         env:
+          VX_TEST_AARCH64_QEMU: 1
           VX_TESTS_NEED_THREAD_SANITIZER: 1
         run: cargo test --release --workspace --verbose
 
