@@ -1,0 +1,1 @@
+// RUN: bash tests/wasm_alloc/run.sh %t tensor_errors take_write tensor_sum
