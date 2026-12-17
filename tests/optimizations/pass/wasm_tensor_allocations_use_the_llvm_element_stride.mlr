@@ -1,0 +1,44 @@
+// RUN: vx-opt --pass-pipeline='builtin.module(vx-check-heap-allocs)' %s | FileCheck %s
+
+module attributes {llvm.target_triple = "wasm32-unknown-unknown", llvm.data_layout = "e-m:e-p:32:32-i64:64-n32:64-S128"} {
+  // LLVM pads the three i32 lanes to a 16-byte stride.
+  // CHECK-LABEL: func.func @padded_vector
+  // CHECK: %[[V:.*]] = arith.constant 268435455 : i64
+  // CHECK: %[[VFITS:.*]] = arith.cmpi ule, {{.*}}, %[[V]] : i64
+  // CHECK: cf.assert %[[VFITS]], "{{.*}}Wasm32{{.*}}"
+  // CHECK: memref.alloc
+  func.func @padded_vector(%n: index) -> memref<?xvector<3xi32>> {
+    %a = memref.alloc(%n) : memref<?xvector<3xi32>>
+    return %a : memref<?xvector<3xi32>>
+  }
+
+  // A rank-one descriptor has two wasm32 pointers and three 64-bit Vx indices.
+  // CHECK-LABEL: func.func @descriptor
+  // CHECK: %[[D:.*]] = arith.constant 134217727 : i64
+  // CHECK: %[[DFITS:.*]] = arith.cmpi ule, {{.*}}, %[[D]] : i64
+  // CHECK: cf.assert %[[DFITS]], "{{.*}}Wasm32{{.*}}"
+  // CHECK: memref.alloc
+  func.func @descriptor(%n: index) -> memref<?xmemref<?xi32>> {
+    %a = memref.alloc(%n) : memref<?xmemref<?xi32>>
+    return %a : memref<?xmemref<?xi32>>
+  }
+
+  // Reserve explicit alignment padding before 32-bit pointer math can wrap.
+  // CHECK-LABEL: func.func @aligned_bytes
+  // CHECK: %[[A:.*]] = arith.constant 4294967231 : i64
+  // CHECK: %[[AFITS:.*]] = arith.cmpi ule, {{.*}}, %[[A]] : i64
+  // CHECK: cf.assert %[[AFITS]], "{{.*}}Wasm32{{.*}}"
+  // CHECK: memref.alloc
+  func.func @aligned_bytes(%n: index) -> memref<?xi8> {
+    %a = memref.alloc(%n) {alignment = 64 : i64} : memref<?xi8>
+    return %a : memref<?xi8>
+  }
+
+  // CHECK-LABEL: func.func @empty
+  // CHECK-NOT: Wasm32
+  // CHECK: memref.alloc
+  func.func @empty(%n: index) -> memref<?x0xi32> {
+    %a = memref.alloc(%n) : memref<?x0xi32>
+    return %a : memref<?x0xi32>
+  }
+}
