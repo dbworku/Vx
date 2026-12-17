@@ -1,0 +1,1 @@
+// RUN: bash tests/wasm_alloc/run.sh %t malloc_calls take_malloc indirect_malloc
