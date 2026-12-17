@@ -23,8 +23,10 @@ exports=(take_malloc indirect_malloc take_calloc take_realloc take_aligned take_
 for mode in flat legacy; do
   flags=()
   if [[ $mode == legacy ]]; then flags+=(--legacy-codegen); fi
-  VX_NO_AST_FALLBACK=1 "$compiler" "$fixture" -O3 "${flags[@]}" --host "$here/host.vx" -c -o "$out.$mode.o"
-  wasm-ld --no-entry --fatal-warnings "${exports[@]/#/--export=}" \
-    "$out.$mode.o" "$out.c.o" -o "$out.$mode.wasm"
-  node "$here/check.mjs" "$out.$mode.wasm"
+  for opt in -O0 -O3; do
+    base="$out.$mode.$opt"
+    VX_NO_AST_FALLBACK=1 "$compiler" "$fixture" "$opt" "${flags[@]}" --host "$here/host.vx" -c -o "$base.o"
+    wasm-ld --no-entry --fatal-warnings "${exports[@]/#/--export=}" "$base.o" "$out.c.o" -o "$base.wasm"
+    node "$here/check.mjs" "$base.wasm"
+  done
 done

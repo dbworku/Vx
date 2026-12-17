@@ -1,19 +1,17 @@
 // C size_t is 32 bits on wasm32. Vx callers can still pass a 64-bit size.
-// RUN: vxc %s --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=WASM
-// RUN: vxc %s --host tests/backend/pass/hosts/host_x86_64.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=NATIVE
+// REQUIRES: llvm-webassembly
+// RUN: vxc %s --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s -DSIZE=i32
+// RUN: vxc %s --host tests/backend/pass/hosts/host_x86_64.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s -DSIZE=i64
+// RUN: vxc tests/optimizations/pass/gpu_only_function_gets_a_host_stub.vx --host tests/wasm_alloc/host.vx --machine fleet/a100-40.vx --emit-llvm | FileCheck %s --check-prefix=GPU # flat-codegen
+// GPU-LABEL: llvm.func hidden @shfl_down(
+// GPU: llvm.call @write({{.*}}) : (i32, !llvm.ptr, i32) -> i32
 // RUN: bash tests/wasm_alloc/run.sh vxc %s %t
-// WASM-DAG: declare ptr @malloc(i32
-// WASM-DAG: declare ptr @calloc(i32{{[^,]*}}, i32
-// WASM-DAG: declare ptr @realloc(ptr{{[^,]*}}, i32
-// WASM-DAG: declare ptr @aligned_alloc(i32{{[^,]*}}, i32
-// WASM-DAG: declare void @free(ptr
-// WASM-DAG: declare i32 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i32
-// NATIVE-DAG: declare ptr @malloc(i64
-// NATIVE-DAG: declare ptr @calloc(i64{{[^,]*}}, i64
-// NATIVE-DAG: declare ptr @realloc(ptr{{[^,]*}}, i64
-// NATIVE-DAG: declare ptr @aligned_alloc(i64{{[^,]*}}, i64
-// NATIVE-DAG: declare void @free(ptr
-// NATIVE-DAG: declare i64 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i64
+// CHECK-DAG: declare ptr @malloc([[SIZE]]
+// CHECK-DAG: declare ptr @calloc([[SIZE]]{{[^,]*}}, [[SIZE]]
+// CHECK-DAG: declare ptr @realloc(ptr{{[^,]*}}, [[SIZE]]
+// CHECK-DAG: declare ptr @aligned_alloc([[SIZE]]{{[^,]*}}, [[SIZE]]
+// CHECK-DAG: declare void @free(ptr
+// CHECK-DAG: declare [[SIZE]] @write(i32{{[^,]*}}, ptr{{[^,]*}}, [[SIZE]]
 
 import std::libc;
 import std::alloc;

@@ -1,3 +1,6 @@
+Memory CPU_DRAM {
+  managed: explicit
+}
 Topology Host {
   arch: wasm32,
   memory: Memory::CPU_DRAM,

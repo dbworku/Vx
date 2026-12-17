@@ -39,6 +39,22 @@
 
 using namespace mlir;
 
+// Both the early libc lowering and the final C ABI pass must recognize
+// the same Vx declarations, including a function used through its address.
+namespace mlir::vx {
+SmallVector<std::pair<StringRef, LLVM::LLVMFunctionType>>
+allocatorTypes(MLIRContext *ctx) {
+  Type ptr = LLVM::LLVMPointerType::get(ctx), size = IntegerType::get(ctx, 64);
+  auto twoSizes = LLVM::LLVMFunctionType::get(ptr, {size, size});
+  return {{"malloc", LLVM::LLVMFunctionType::get(ptr, {size})},
+          {"calloc", twoSizes},
+          {"aligned_alloc", twoSizes},
+          {"realloc", LLVM::LLVMFunctionType::get(ptr, {ptr, size})},
+          {"free",
+           LLVM::LLVMFunctionType::get(LLVM::LLVMVoidType::get(ctx), {ptr})}};
+}
+} // namespace mlir::vx
+
 namespace {
 
 struct Layout {
@@ -601,17 +617,10 @@ struct CAbiPass : public PassWrapper<CAbiPass, OperationPass<ModuleOp>> {
     triple = llvm::Triple(named ? named.str() : llvm::sys::getProcessTriple());
     if (triple.getArch() == llvm::Triple::wasm32) {
       SymbolTable symbols(module);
-      auto ptr = LLVM::LLVMPointerType::get(&getContext());
-      auto size = IntegerType::get(&getContext(), 64);
-      auto oneSize = LLVM::LLVMFunctionType::get(ptr, {size});
-      auto twoSizes = LLVM::LLVMFunctionType::get(ptr, {size, size});
-      auto resize = LLVM::LLVMFunctionType::get(ptr, {ptr, size});
-      if (failed(adaptWasmAllocator(module, symbols, "malloc", oneSize)) ||
-          failed(adaptWasmAllocator(module, symbols, "calloc", twoSizes)) ||
-          failed(
-              adaptWasmAllocator(module, symbols, "aligned_alloc", twoSizes)) ||
-          failed(adaptWasmAllocator(module, symbols, "realloc", resize)))
-        return signalPassFailure();
+      for (auto [name, type] : vx::allocatorTypes(&getContext()))
+        if (name != "free" &&
+            failed(adaptWasmAllocator(module, symbols, name, type)))
+          return signalPassFailure();
     }
     if (triple.getArch() == llvm::Triple::aarch64 && !triple.isOSDarwin())
       for (auto func : module.getOps<LLVM::LLVMFuncOp>())

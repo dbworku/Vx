@@ -115,6 +115,9 @@ llvm::StringMap<std::string> mslImagesOf(gpu::GPUModuleOp gpuModule,
                                          std::string &error);
 
 namespace mlir::vx {
+SmallVector<std::pair<StringRef, LLVM::LLVMFunctionType>>
+allocatorTypes(MLIRContext *ctx);
+
 // `x`, a float scalar, as an f32 (src/dialect/NarrowFloats.cpp).
 Value floatToF32(OpBuilder &b, Location loc, Value x);
 } // namespace mlir::vx
@@ -8277,8 +8280,7 @@ static constexpr int64_t kMallocAlign = 16;
 
 static Value callCFunction(OpBuilder &b, Location loc,
                            FailureOr<LLVM::LLVMFuncOp> fn, ValueRange args) {
-  assert(succeeded(fn) && "a C allocation function has one declaration of "
-                          "C's type, which the checker makes sure of (E3059)");
+  assert(succeeded(fn) && "a C function must have one matching declaration");
   auto call = LLVM::CallOp::create(b, loc, *fn, args);
   return call.getNumResults() ? call.getResult() : Value();
 }
@@ -8288,6 +8290,47 @@ static bool isWasm32Host(ModuleOp module) {
       LLVM::LLVMDialect::getTargetTripleAttrName());
   return triple &&
          llvm::Triple(triple.getValue()).getArch() == llvm::Triple::wasm32;
+}
+
+// A program can define its own write or abort. Only call libc if the
+// symbol is free or already has the target's C declaration.
+static bool canCallLibc(ModuleOp module, StringRef name,
+                        LLVM::LLVMFunctionType type) {
+  Operation *symbol = module.lookupSymbol(name);
+  auto fn = dyn_cast_or_null<LLVM::LLVMFuncOp>(symbol);
+  return !symbol || (fn && fn.isExternal() && fn.getFunctionType() == type);
+}
+
+static void writeHostError(OpBuilder &b, Location loc, ModuleOp module,
+                           const llvm::Twine &name, StringRef message) {
+  Value text = LLVM::createGlobalString(loc, b, name.str(), message,
+                                        LLVM::Linkage::Internal);
+  Type ptr = text.getType(), i32 = b.getI32Type(), i64 = b.getI64Type();
+  Type size = isWasm32Host(module) ? i32 : i64;
+  if (canCallLibc(module, "write",
+                  LLVM::LLVMFunctionType::get(size, {i32, ptr, size}))) {
+    Value fd = LLVM::ConstantOp::create(b, loc, i32, 2);
+    Value len = LLVM::ConstantOp::create(b, loc, size, message.size());
+    auto fn =
+        LLVM::lookupOrCreateFn(b, module, "write", {i32, ptr, size}, size);
+    callCFunction(b, loc, fn, {fd, text, len});
+  } else {
+    Value len = LLVM::ConstantOp::create(b, loc, i64, message.size());
+    auto fn =
+        LLVM::lookupOrCreateFn(b, module, "vx_stderr_write", {ptr, i64}, i64);
+    callCFunction(b, loc, fn, {text, len});
+  }
+}
+
+static void stopHost(OpBuilder &b, Location loc, ModuleOp module) {
+  Type none = LLVM::LLVMVoidType::get(b.getContext());
+  if (canCallLibc(module, "abort", LLVM::LLVMFunctionType::get(none, {}))) {
+    callCFunction(b, loc, LLVM::lookupOrCreateFn(b, module, "abort", {}, none),
+                  {});
+  } else {
+    LLVM::Trap::create(b, loc);
+  }
+  LLVM::UnreachableOp::create(b, loc);
 }
 
 // A host block of `bytes` at `align`. C11's `aligned_alloc` wants a size that
@@ -14892,8 +14935,6 @@ struct ConvertVxToLLVMPass
               changed = true;
           }
       }
-      MLIRContext *ctx = &getContext();
-      auto ptrTy = LLVM::LLVMPointerType::get(ctx);
       for (Operation *op : gpuOnly) {
         auto f = cast<func::FuncOp>(op);
         f.getBody().dropAllReferences();
@@ -14911,45 +14952,8 @@ struct ConvertVxToLLVMPass
                   " runs only on a GPU, but no GPU ran its kernel, so the CPU "
                   "did\n")
                      .str();
-        Value message = LLVM::createGlobalString(
-            loc, b, ("__vx_gpu_only_" + f.getSymName()).str(), text,
-            LLVM::Linkage::Internal);
-        auto i32 = IntegerType::get(ctx, 32);
-        auto i64 = IntegerType::get(ctx, 64);
-        auto none = LLVM::LLVMVoidType::get(ctx);
-        // Whether the module has no `name`, or only libc's declaration of it.
-        // A program can define its own `write` or `abort`, and a second
-        // declaration of the name would clash with it.
-        auto libc = [&](StringRef name, LLVM::LLVMFunctionType ty) {
-          auto declared =
-              dyn_cast_or_null<LLVM::LLVMFuncOp>(module.lookupSymbol(name));
-          return !module.lookupSymbol(name) ||
-                 (declared && declared.isExternal() &&
-                  declared.getFunctionType() == ty);
-        };
-        Value size = b.create<LLVM::ConstantOp>(loc, i64, text.size());
-        if (libc("write",
-                 LLVM::LLVMFunctionType::get(i64, {i32, ptrTy, i64}))) {
-          auto write = LLVM::lookupOrCreateFn(b, module, "write",
-                                              {i32, ptrTy, i64}, i64);
-          assert(succeeded(write) && "libc's write has one declaration");
-          Value fd = b.create<LLVM::ConstantOp>(loc, i32, 2);
-          b.create<LLVM::CallOp>(loc, *write, ValueRange{fd, message, size});
-        } else {
-          auto write = LLVM::lookupOrCreateFn(b, module, "vx_stderr_write",
-                                              {ptrTy, i64}, i64);
-          assert(succeeded(write) &&
-                 "the runtime function has one declaration");
-          b.create<LLVM::CallOp>(loc, *write, ValueRange{message, size});
-        }
-        if (libc("abort", LLVM::LLVMFunctionType::get(none, {}))) {
-          auto abortFn = LLVM::lookupOrCreateFn(b, module, "abort", {}, none);
-          assert(succeeded(abortFn) && "libc's abort has one declaration");
-          b.create<LLVM::CallOp>(loc, *abortFn, ValueRange{});
-        } else {
-          b.create<LLVM::Trap>(loc);
-        }
-        b.create<LLVM::UnreachableOp>(loc);
+        writeHostError(b, loc, module, "__vx_gpu_only_" + f.getSymName(), text);
+        stopHost(b, loc, module);
       }
     }
 
@@ -16635,230 +16639,134 @@ struct CheckTensorAllocsPass
     b.create<cf::AssertOp>(loc, f, message);
   }
 
+  // Check the source of the cast before a wide extent can lose bits.
   static std::optional<Dim> checkDynamicExtent(OpBuilder &b, Location loc,
-                                               Value d, Value &zero64Val) {
-    Type i64Ty = b.getI64Type();
-    auto zero64 = [&]() -> Value {
-      if (!zero64Val)
-        zero64Val = b.create<arith::ConstantIntOp>(loc, i64Ty, 0);
-      return zero64Val;
-    };
-    auto checkUnsignedConstant = [&](const APInt &c) -> std::optional<Dim> {
-      if (c.ugt(kMaxBytes)) {
-        emitFalseAssert(b, loc, kOverflowMessage);
-        return std::nullopt;
-      }
-      return Dim{c.getZExtValue(), Value()};
-    };
-    auto checkSignedConstant = [&](const APInt &c) -> std::optional<Dim> {
-      if (c.isNegative()) {
+                                               Value d) {
+    auto ui = d.getDefiningOp<arith::IndexCastUIOp>();
+    auto si = d.getDefiningOp<arith::IndexCastOp>();
+    Value n = ui ? ui.getIn() : si ? si.getIn() : d;
+    APInt c;
+    if (matchPattern(n, m_ConstantInt(&c))) {
+      if (!ui && c.isNegative())
         emitFalseAssert(b, loc, kNegativeMessage);
-        return std::nullopt;
-      }
-      return checkUnsignedConstant(c);
-    };
-
-    Value v64;
-    if (auto castUI = d.getDefiningOp<arith::IndexCastUIOp>()) {
-      Value in = castUI.getIn();
-      APInt c;
-      if (matchPattern(in, m_ConstantInt(&c)))
-        return checkUnsignedConstant(c);
-      if (auto inTy = dyn_cast<IntegerType>(in.getType())) {
-        if (inTy.getWidth() >= 64) {
-          Value maxVal = b.create<arith::ConstantOp>(
-              loc, b.getIntegerAttr(inTy, APInt(inTy.getWidth(), kMaxBytes)));
-          Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule, in,
-                                             maxVal);
-          b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-        }
-        v64 = in;
-        if (inTy.getWidth() < 64)
-          v64 = b.create<arith::ExtUIOp>(loc, i64Ty, in);
-        else if (inTy.getWidth() > 64)
-          v64 = b.create<arith::TruncIOp>(loc, i64Ty, in);
-        return Dim{std::nullopt, v64};
-      }
-    } else if (auto castSI = d.getDefiningOp<arith::IndexCastOp>()) {
-      Value in = castSI.getIn();
-      APInt c;
-      if (matchPattern(in, m_ConstantInt(&c)))
-        return checkSignedConstant(c);
-      if (auto inTy = dyn_cast<IntegerType>(in.getType())) {
-        if (inTy.getWidth() > 64) {
-          Value zero = b.create<arith::ConstantOp>(
-              loc, b.getIntegerAttr(inTy, APInt(inTy.getWidth(), 0)));
-          Value nonNeg =
-              b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sge, in, zero);
-          b.create<cf::AssertOp>(loc, nonNeg, kNegativeMessage);
-          Value maxVal = b.create<arith::ConstantOp>(
-              loc, b.getIntegerAttr(inTy, APInt(inTy.getWidth(), kMaxBytes)));
-          Value fits = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sle,
-                                               in, maxVal);
-          b.create<cf::AssertOp>(loc, fits, kOverflowMessage);
-          return Dim{std::nullopt, b.create<arith::TruncIOp>(loc, i64Ty, in)};
-        }
-        v64 = inTy.getWidth() < 64
-                  ? b.create<arith::ExtSIOp>(loc, i64Ty, in).getResult()
-                  : in;
-      }
-    } else if (std::optional<int64_t> c = getConstantIntValue(d)) {
-      return checkSignedConstant(APInt(64, static_cast<uint64_t>(*c)));
+      else if (c.ugt(kMaxBytes))
+        emitFalseAssert(b, loc, kOverflowMessage);
+      else
+        return Dim{c.getZExtValue(), {}};
+      return std::nullopt;
     }
 
-    if (!v64)
-      v64 = b.create<arith::IndexCastOp>(loc, i64Ty, d);
-    Value nonNeg =
-        b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sge, v64, zero64());
-    b.create<cf::AssertOp>(loc, nonNeg, kNegativeMessage);
-    return Dim{std::nullopt, v64};
+    Type i64 = b.getI64Type();
+    if (n.getType().isIndex())
+      n = b.create<arith::IndexCastOp>(loc, i64, n);
+    unsigned width = n.getType().getIntOrFloatBitWidth();
+    if (width < 64)
+      n = ui ? b.create<arith::ExtUIOp>(loc, i64, n).getResult()
+             : b.create<arith::ExtSIOp>(loc, i64, n).getResult();
+    if (!ui) {
+      Value zero = b.create<arith::ConstantIntOp>(loc, n.getType(), 0);
+      Value ok =
+          b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sge, n, zero);
+      b.create<cf::AssertOp>(loc, ok, kNegativeMessage);
+    }
+    if (width > 64 || (ui && width == 64)) {
+      Value max = b.create<arith::ConstantIntOp>(loc, n.getType(), kMaxBytes);
+      Value fits =
+          b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule, n, max);
+      b.create<cf::AssertOp>(loc, fits, kOverflowMessage);
+    }
+    if (width > 64)
+      n = b.create<arith::TruncIOp>(loc, i64, n);
+    return Dim{std::nullopt, n};
+  }
+
+  // Check each stride from right to left, even beside a zero outer extent.
+  // Only the final element count has to fit the allocation's byte budget.
+  static void checkProduct(OpBuilder &b, Location loc, ArrayRef<Dim> dims,
+                           uint64_t limit, const char *message, bool wasm32) {
+    auto number = [&](uint64_t n) -> Value {
+      return b.create<arith::ConstantIntOp>(loc, b.getI64Type(), n);
+    };
+    auto check = [&](Value n, Value max) {
+      Value ok =
+          b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule, n, max);
+      b.create<cf::AssertOp>(loc, ok, message);
+    };
+    Dim product{1, {}};
+    for (Dim factor : llvm::reverse(dims)) {
+      if (product.constant == 0 || factor.constant == 1)
+        continue;
+      if (product.constant == 1 || factor.constant == 0) {
+        product = factor;
+        continue;
+      }
+      // Put a known factor on the right so both orders use the same check.
+      if (product.constant && !factor.constant)
+        std::swap(product, factor);
+      if (factor.constant) {
+        uint64_t max = kMaxBytes / *factor.constant;
+        if (product.constant) {
+          if (*product.constant > max)
+            return emitFalseAssert(b, loc, message);
+          *product.constant *= *factor.constant;
+        } else {
+          check(product.runtime, number(max));
+          product.runtime = b.create<arith::MulIOp>(loc, product.runtime,
+                                                    number(*factor.constant));
+        }
+      } else if (wasm32) {
+        // A wide multiply on Wasm would require compiler-rt's __multi3.
+        Value divisor =
+            b.create<arith::MaxUIOp>(loc, factor.runtime, number(1));
+        check(product.runtime,
+              b.create<arith::DivUIOp>(loc, number(kMaxBytes), divisor));
+        product.runtime =
+            b.create<arith::MulIOp>(loc, product.runtime, factor.runtime);
+      } else {
+        auto mul = b.create<arith::MulUIExtendedOp>(loc, product.runtime,
+                                                    factor.runtime);
+        Value zero = number(0);
+        Value hiZero = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq,
+                                               mul.getHigh(), zero);
+        Value loNonNeg = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sge,
+                                                 mul.getLow(), zero);
+        b.create<cf::AssertOp>(
+            loc, b.create<arith::AndIOp>(loc, hiZero, loNonNeg), message);
+        product.runtime = mul.getLow();
+      }
+    }
+    if (product.constant) {
+      if (*product.constant > limit)
+        emitFalseAssert(b, loc, message);
+    } else if (limit < kMaxBytes) {
+      check(product.runtime, number(limit));
+    }
   }
 
   static void checkAlloc(Operation *op, bool wasm32) {
-    MemRefType ty;
-    ValueRange dynSizes;
-    uint64_t align = 0;
-    if (auto alloc = dyn_cast<memref::AllocOp>(op)) {
-      ty = alloc.getType();
-      dynSizes = alloc.getDynamicSizes();
-      if (auto rawAlign = alloc.getAlignment(); rawAlign && *rawAlign > 0)
-        align = static_cast<uint64_t>(*rawAlign);
-    } else {
-      auto vxAlloc = cast<vx::AllocOp>(op);
-      ty = cast<MemRefType>(vxAlloc.getType());
-      dynSizes = vxAlloc.getDynamicSizes();
-    }
+    auto ty = cast<MemRefType>(op->getResult(0).getType());
+    auto alloc = dyn_cast<memref::AllocOp>(op);
+    auto sizes = alloc ? alloc.getDynamicSizes()
+                       : cast<vx::AllocOp>(op).getDynamicSizes();
+    uint64_t align = alloc ? alloc.getAlignment().value_or(0) : 0;
     assert(align <= kMaxBytes && "alignment fits in signed 64-bit integer");
-
     OpBuilder b(op);
     Location loc = op->getLoc();
-    Type i64Ty = b.getI64Type();
-    Value zero64Val;
-    auto zero64 = [&]() -> Value {
-      if (!zero64Val)
-        zero64Val = b.create<arith::ConstantIntOp>(loc, i64Ty, 0);
-      return zero64Val;
-    };
-    auto constI64 = [&](uint64_t v) -> Value {
-      return b.create<arith::ConstantIntOp>(loc, i64Ty,
-                                            static_cast<int64_t>(v));
-    };
-
     SmallVector<Dim> dims;
-    dims.reserve(ty.getRank());
-    size_t dynIdx = 0;
-    for (int64_t k = 0; k < ty.getRank(); ++k) {
-      if (!ty.isDynamicDim(k)) {
-        int64_t s = ty.getDimSize(k);
-        assert(s >= 0 && "MemRefType static dimension cannot be negative");
-        dims.push_back(Dim{static_cast<uint64_t>(s), Value()});
+    size_t next = 0;
+    for (int64_t size : ty.getShape()) {
+      if (!ShapedType::isDynamic(size)) {
+        dims.push_back({static_cast<uint64_t>(size), {}});
         continue;
       }
-      auto dim = checkDynamicExtent(b, loc, dynSizes[dynIdx++], zero64Val);
+      auto dim = checkDynamicExtent(b, loc, sizes[next++]);
       if (!dim)
         return;
       dims.push_back(*dim);
     }
-
-    uint64_t elemBytes = elementByteSize(op, ty.getElementType());
-    std::optional<uint64_t> prodConst = 1;
-    Value prodDyn;
-
-    auto mulConst = [&](uint64_t factor, bool needValue) -> bool {
-      if (factor == 1)
-        return true;
-      if (factor == 0) {
-        prodConst = 0;
-        prodDyn = Value();
-        return true;
-      }
-      uint64_t limit = kMaxBytes / factor;
-      if (prodConst) {
-        if (*prodConst > limit) {
-          emitFalseAssert(b, loc, kOverflowMessage);
-          return false;
-        }
-        *prodConst *= factor;
-        return true;
-      }
-      Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sle,
-                                         prodDyn, constI64(limit));
-      b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-      if (needValue)
-        prodDyn = b.create<arith::MulIOp>(loc, prodDyn, constI64(factor));
-      return true;
-    };
-
-    auto mulDyn = [&](Value factorDyn, bool needValue) {
-      if (prodConst) {
-        if (*prodConst == 0)
-          return;
-        if (*prodConst == 1) {
-          prodConst = std::nullopt;
-          prodDyn = factorDyn;
-          return;
-        }
-        uint64_t limit = kMaxBytes / *prodConst;
-        Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sle,
-                                           factorDyn, constI64(limit));
-        b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-        if (needValue)
-          prodDyn =
-              b.create<arith::MulIOp>(loc, factorDyn, constI64(*prodConst));
-        prodConst = std::nullopt;
-        return;
-      }
-      // Wasm has no high-half i64 multiply. Checking the divisor keeps this
-      // freestanding instead of introducing compiler-rt's __multi3.
-      if (wasm32) {
-        Value divisor = b.create<arith::MaxUIOp>(loc, factorDyn, constI64(1));
-        Value limit =
-            b.create<arith::DivUIOp>(loc, constI64(kMaxBytes), divisor);
-        Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::ule,
-                                           prodDyn, limit);
-        b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-        if (needValue)
-          prodDyn = b.create<arith::MulIOp>(loc, prodDyn, factorDyn);
-        return;
-      }
-      auto mul = b.create<arith::MulUIExtendedOp>(loc, prodDyn, factorDyn);
-      Value hiZero = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq,
-                                             mul.getHigh(), zero64());
-      Value loNonNeg = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sge,
-                                               mul.getLow(), zero64());
-      Value ok = b.create<arith::AndIOp>(loc, hiZero, loNonNeg);
-      b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-      prodDyn = mul.getLow();
-    };
-
-    // Multiply right to left to match memref stride computation, so a stride
-    // overflow beside a zero outer dimension still traps.
-    for (int64_t k = static_cast<int64_t>(dims.size()) - 1; k >= 0; --k) {
-      bool needValue = (k > 0) || (elemBytes != 1) || (align > 0);
-      if (dims[k].constant) {
-        if (!mulConst(*dims[k].constant, needValue))
-          return;
-      } else {
-        mulDyn(dims[k].runtime, needValue);
-      }
-    }
-
-    if (!mulConst(elemBytes, align > 0))
-      return;
-
-    if (align > 0) {
-      uint64_t maxBeforeAlign = kMaxBytes - align;
-      if (prodConst) {
-        if (*prodConst > maxBeforeAlign) {
-          emitFalseAssert(b, loc, kOverflowMessage);
-          return;
-        }
-      } else {
-        Value ok = b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::sle,
-                                           prodDyn, constI64(maxBeforeAlign));
-        b.create<cf::AssertOp>(loc, ok, kOverflowMessage);
-      }
-    }
+    uint64_t bytes = elementByteSize(op, ty.getElementType());
+    uint64_t limit = bytes ? (kMaxBytes - align) / bytes : kMaxBytes;
+    checkProduct(b, loc, dims, limit, kOverflowMessage, wasm32);
   }
 
   void runOnOperation() override {
@@ -16927,50 +16835,26 @@ struct CheckHeapAllocsPass
           "cannot allocate scalable vector elements on Wasm32");
     if (!size.getFixedValue())
       return success();
-    // Reserve alignment padding so finalize-memref-to-llvm cannot wrap 32-bit
-    // pointer math, and divide by constant extents to avoid compiler overflow.
-    auto rawAlign = alloc.getAlignment();
-    uint64_t align =
-        rawAlign && *rawAlign > 0 ? static_cast<uint64_t>(*rawAlign) : 0;
-    uint64_t maxBytes = align <= UINT32_MAX ? UINT32_MAX - align : 0;
-    uint64_t limit = maxBytes / size.getFixedValue();
+    // MLIR adds one element for non-scalars without explicit alignment.
+    uint64_t padding = alloc.getAlignment().value_or(
+        ty.getElementType().isSignlessIntOrIndexOrFloat()
+            ? 0
+            : size.getFixedValue());
+    uint64_t limit = padding > UINT32_MAX
+                         ? 0
+                         : (UINT32_MAX - padding) / size.getFixedValue();
     for (int64_t dim : ty.getShape())
       if (!ShapedType::isDynamic(dim))
         limit /= dim;
     OpBuilder b(alloc);
     Location loc = alloc.getLoc();
-    constexpr const char *message =
-        "tensor allocation exceeds the Wasm32 address space";
-    auto dims = alloc.getDynamicSizes();
-    if (dims.empty()) {
-      if (limit == 0)
-        CheckTensorAllocsPass::emitFalseAssert(b, loc, message);
-      return success();
-    }
-    // Divide the remaining budget by each nonzero extent so even products that
-    // overflow i64 stay exact. Any zero extent makes the allocation empty.
-    Type i64 = b.getI64Type();
-    Value budget = arith::ConstantIntOp::create(b, loc, i64, limit);
-    Value empty;
-    if (dims.size() > 1) {
-      Value one = arith::ConstantIntOp::create(b, loc, i64, 1);
-      Value zero = arith::ConstantIntOp::create(b, loc, i64, 0);
-      for (Value dim : dims.drop_back()) {
-        Value n = arith::IndexCastUIOp::create(b, loc, i64, dim);
-        Value isZero =
-            arith::CmpIOp::create(b, loc, arith::CmpIPredicate::eq, n, zero);
-        empty = empty ? arith::OrIOp::create(b, loc, empty, isZero).getResult()
-                      : isZero;
-        Value divisor = arith::MaxUIOp::create(b, loc, n, one);
-        budget = arith::DivUIOp::create(b, loc, budget, divisor);
-      }
-    }
-    Value last = arith::IndexCastUIOp::create(b, loc, i64, dims.back());
-    Value fits =
-        arith::CmpIOp::create(b, loc, arith::CmpIPredicate::ule, last, budget);
-    if (empty)
-      fits = arith::OrIOp::create(b, loc, empty, fits);
-    cf::AssertOp::create(b, loc, fits, message);
+    SmallVector<CheckTensorAllocsPass::Dim> dims;
+    for (Value dim : alloc.getDynamicSizes())
+      dims.push_back({std::nullopt, b.create<arith::IndexCastUIOp>(
+                                        loc, b.getI64Type(), dim)});
+    CheckTensorAllocsPass::checkProduct(
+        b, loc, dims, limit,
+        "tensor allocation exceeds the Wasm32 address space", true);
     return success();
   }
 
@@ -17267,8 +17151,7 @@ struct LibcExternsToLLVMPass
   }
 
   llvm::StringRef getDescription() const override {
-    return "Turns a program's declarations of malloc, free and aligned_alloc "
-           "into the llvm.func that the lowerings call";
+    return "Shares C allocator declarations between Vx code and the lowerings";
   }
 
   void getDependentDialects(DialectRegistry &registry) const override {
@@ -17278,18 +17161,9 @@ struct LibcExternsToLLVMPass
   void runOnOperation() override {
     ModuleOp module = getOperation();
     MLIRContext *ctx = module.getContext();
-    Type ptr = LLVM::LLVMPointerType::get(ctx);
-    Type i64 = IntegerType::get(ctx, 64);
     Type none = LLVM::LLVMVoidType::get(ctx);
-    // The types that `LLVM::lookupOrCreateMallocFn` and its siblings use.
-    const std::pair<llvm::StringRef, LLVM::LLVMFunctionType> wanted[] = {
-        {"malloc", LLVM::LLVMFunctionType::get(ptr, {i64})},
-        {"free", LLVM::LLVMFunctionType::get(none, {ptr})},
-        {"realloc", LLVM::LLVMFunctionType::get(ptr, {ptr, i64})},
-        {"aligned_alloc", LLVM::LLVMFunctionType::get(ptr, {i64, i64})},
-    };
     bool changed = false;
-    for (auto [name, type] : wanted) {
+    for (auto [name, type] : vx::allocatorTypes(ctx)) {
       auto decl = module.lookupSymbol<func::FuncOp>(name);
       if (!decl || !decl.isExternal())
         continue;
@@ -17393,33 +17267,6 @@ struct LowerHostAssertsPass
     Type ptr = LLVM::LLVMPointerType::get(ctx);
     Type i32 = IntegerType::get(ctx, 32);
     Type i64 = IntegerType::get(ctx, 64);
-    Type none = LLVM::LLVMVoidType::get(ctx);
-    // A program can define its own `write`. Then the message goes through the
-    // runtime's `vx_stderr_write`.
-    Type cSize = isWasm32Host(module) ? i32 : i64;
-    Operation *named = module.lookupSymbol("write");
-    auto declared = dyn_cast_or_null<LLVM::LLVMFuncOp>(named);
-    const bool libc =
-        !named || (declared && declared.isExternal() &&
-                   declared.getFunctionType() ==
-                       LLVM::LLVMFunctionType::get(cSize, {i32, ptr, cSize}));
-    // A program can define its own `abort` too. Then a failed assert traps.
-    Operation *namedAbort = module.lookupSymbol("abort");
-    auto declaredAbort = dyn_cast_or_null<LLVM::LLVMFuncOp>(namedAbort);
-    const bool libcAbort =
-        !namedAbort || (declaredAbort && declaredAbort.isExternal() &&
-                        declaredAbort.getFunctionType() ==
-                            LLVM::LLVMFunctionType::get(none, {}));
-    auto stop = [&](OpBuilder &b, Location loc) {
-      if (libcAbort) {
-        auto abortFn = LLVM::lookupOrCreateFn(b, module, "abort", {}, none);
-        assert(succeeded(abortFn) && "C's abort has one declaration");
-        LLVM::CallOp::create(b, loc, *abortFn, ValueRange{});
-      } else {
-        LLVM::Trap::create(b, loc);
-      }
-      LLVM::UnreachableOp::create(b, loc);
-    };
     unsigned count = 0;
     const bool ownDprintf = module.lookupSymbol("dprintf") != nullptr;
     for (vx::CheckSameSizeOp op : sizeChecks) {
@@ -17449,7 +17296,7 @@ struct LowerHostAssertsPass
       Value second = arith::IndexCastOp::create(b, loc, i64, op.getSecond());
       LLVM::CallOp::create(b, loc, *print,
                            ValueRange{stderrFd, text, first, second});
-      stop(b, loc);
+      stopHost(b, loc, module);
       b.setInsertionPointToEnd(before);
       cf::CondBranchOp::create(b, loc, ok, after, fail);
       op.erase();
@@ -17460,32 +17307,11 @@ struct LowerHostAssertsPass
       Block *after = before->splitBlock(op->getNextNode());
       OpBuilder b(ctx);
       Block *fail = b.createBlock(after);
-      std::string message = op.getMsg().str();
-      if (!message.empty()) {
-        message += "\n";
-        Value text = LLVM::createGlobalString(
-            loc, b, ("__vx_assert_msg_" + llvm::Twine(count++)).str(), message,
-            LLVM::Linkage::Internal);
-        Type sizeType = libc ? cSize : i64;
-        Value size = LLVM::ConstantOp::create(
-            b, loc, sizeType, b.getIntegerAttr(sizeType, message.size()));
-        if (libc) {
-          auto write = LLVM::lookupOrCreateFn(b, module, "write",
-                                              {i32, ptr, cSize}, cSize);
-          assert(succeeded(write) && "libc's write has one declaration");
-          Value stderrFd =
-              LLVM::ConstantOp::create(b, loc, i32, b.getI32IntegerAttr(2));
-          LLVM::CallOp::create(b, loc, *write,
-                               ValueRange{stderrFd, text, size});
-        } else {
-          auto write = LLVM::lookupOrCreateFn(b, module, "vx_stderr_write",
-                                              {ptr, i64}, i64);
-          assert(succeeded(write) &&
-                 "the runtime function has one declaration");
-          LLVM::CallOp::create(b, loc, *write, ValueRange{text, size});
-        }
-      }
-      stop(b, loc);
+      if (!op.getMsg().empty())
+        writeHostError(b, loc, module,
+                       "__vx_assert_msg_" + llvm::Twine(count++),
+                       (op.getMsg() + "\n").str());
+      stopHost(b, loc, module);
       b.setInsertionPointToEnd(before);
       cf::CondBranchOp::create(b, loc, op.getArg(), after, fail);
       op.erase();
