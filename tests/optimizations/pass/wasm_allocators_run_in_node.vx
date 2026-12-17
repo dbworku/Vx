@@ -1,0 +1,3 @@
+// Links the program with a C allocator for wasm32 and runs it in Node.js.
+// REQUIRES: wasm-linker
+// RUN: bash tests/wasm_alloc/run.sh vxc tests/optimizations/pass/wasm_allocators_take_c_sized_arguments.vx %t

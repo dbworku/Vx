@@ -1,0 +1,66 @@
+// C's size_t has 32 bits on wasm32. A Vx program still passes a 64-bit size.
+// REQUIRES: llvm-webassembly
+// RUN: vxc %s --host tests/wasm_alloc/host.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --implicit-check-not=vx_stderr_write
+// RUN: vxc tests/optimizations/pass/gpu_only_function_gets_a_host_stub.vx --host tests/wasm_alloc/host.vx --machine fleet/a100-40.vx --emit-llvm | mlir-translate --mlir-to-llvmir | FileCheck %s --check-prefix=GPU # flat-codegen
+// GPU-DAG: declare i32 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i32
+// CHECK-DAG: declare ptr @malloc(i32
+// CHECK-DAG: declare ptr @calloc(i32{{[^,]*}}, i32
+// CHECK-DAG: declare ptr @realloc(ptr{{[^,]*}}, i32
+// CHECK-DAG: declare ptr @aligned_alloc(i32{{[^,]*}}, i32
+// CHECK-DAG: declare void @free(ptr
+// CHECK-DAG: declare i32 @write(i32{{[^,]*}}, ptr{{[^,]*}}, i32
+
+import std::libc;
+import std::alloc;
+
+extern "C" {
+  fn invoke(f : unsafe fn(usize) -> *mut i8, n : usize) -> *mut i8;
+  fn write(fd : i32, p : *const i8, n : u64) -> i64;
+}
+
+extern fn indirect_malloc(n : usize) -> *mut i8 {
+  return unsafe { invoke(malloc, n) };
+}
+
+extern fn take_malloc(n : usize) -> *mut i8 {
+  return unsafe { malloc(n) };
+}
+
+extern fn take_calloc(n : usize, size : usize) -> *mut i8 {
+  return unsafe { calloc(n, size) };
+}
+
+extern fn take_realloc(p : *mut i8, n : usize) -> *mut i8 {
+  return unsafe { realloc(p, n) };
+}
+
+extern fn take_aligned(align : usize, n : usize) -> *mut i8 {
+  return unsafe { aligned_alloc(align, n) };
+}
+
+extern fn take_write(p : *const i8, n : u64) -> i64 {
+  return unsafe { write(1, p, n) };
+}
+
+extern fn take_free(p : *mut i8) -> void {
+  unsafe { free(p); }
+}
+
+extern fn take_heap(n : i64, align : i64) -> *mut i8 {
+  return alloc(n, align);
+}
+
+extern fn take_grow(p : *mut i8, old_bytes : i64, new_bytes : i64, align : i64) -> *mut i8 {
+  return unsafe { grow(p, old_bytes, new_bytes, align) };
+}
+
+// Allocating the tensor must account for all four bytes in each i32 element.
+extern fn tensor_sum(n : i64, m : i64) -> i32 {
+  let mut t = Tensor<i32>([n, m]);
+  for i in 0..n {
+    for j in 0..m {
+      t[i][j] = (i + j) as i32;
+    }
+  }
+  return t[n - 1][m - 1];
+}

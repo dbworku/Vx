@@ -47,6 +47,26 @@ fn llvm_has_webassembly() -> bool {
     })
 }
 
+/// Whether clang, `wasm-ld` and Node.js can build and run a wasm32 program. A test that needs
+/// them says `// REQUIRES: wasm-linker`.
+fn has_wasm_linker() -> bool {
+    static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *HAS.get_or_init(|| {
+        let prints = |tool: &str, arg: &str, text: &str| {
+            std::process::Command::new(tool)
+                .arg(arg)
+                .output()
+                .is_ok_and(|o| {
+                    o.status.success() && String::from_utf8_lossy(&o.stdout).contains(text)
+                })
+        };
+        llvm_has_webassembly()
+            && prints("clang", "-print-targets", "wasm32")
+            && prints("wasm-ld", "--version", "LLD")
+            && prints("node", "--version", "v")
+    })
+}
+
 fn has_thread_sanitizer() -> bool {
     static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *HAS.get_or_init(|| clang_links_with("-fsanitize=thread"))
@@ -1023,6 +1043,16 @@ fn run_lit_test_with_env(path: &Path, env: &[(&str, String)]) -> Result<(), Stri
         return Ok(());
     }
     if source.contains("// REQUIRES: llvm-webassembly") && !llvm_has_webassembly() {
+        return Ok(());
+    }
+    if source.contains("// REQUIRES: wasm-linker") && !has_wasm_linker() {
+        if std::env::var_os("VX_TESTS_NEED_WASM_LINKER").is_some() {
+            return Err(format!(
+                "{}: clang, wasm-ld or node cannot build and run a wasm32 program, so this test \
+                 cannot run",
+                path.display()
+            ));
+        }
         return Ok(());
     }
     if source.contains("// REQUIRES: thread-sanitizer") && !has_thread_sanitizer() {
