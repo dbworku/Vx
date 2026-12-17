@@ -1,0 +1,1 @@
+// RUN: bash tests/wasm_alloc/run.sh %t heap_growth take_heap take_grow
